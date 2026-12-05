@@ -31,7 +31,7 @@ export default async function DashboardPage() {
         </>}
       />
       {d.holiday && <div className="mb-6"><Alert tone="info" title={t("dashboard.holidayToday", { name: d.holiday.name })}><span className="inline-flex items-center gap-1.5"><PartyPopper className="h-4 w-4" />{d.holiday.isOff ? t("dashboard.holidayOff") : t("dashboard.holidayWorked")}</span></Alert></div>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label={t("dashboard.expected")} value={d.totals.expected} hint={t("dashboard.expectedHint", { total: d.totals.total })} icon={UserCheck} tone="success" />
         <Stat label={t("dashboard.resting")} value={d.totals.rest} icon={CalendarOff} tone="info" href="/planning" />
         <Stat label={t("dashboard.absent")} value={d.totals.absent} icon={Users} tone="warning" />

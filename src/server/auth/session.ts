@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, lt } from "drizzle-orm";
 import { db, schema } from "@/server/db";
@@ -51,23 +52,26 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token || token.length > 100) return null;
   const id = hashToken(token);
-  const rows = await db
-    .select({ s: schema.sessions, u: schema.users })
-    .from(schema.sessions)
-    .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-    .where(eq(schema.sessions.id, id))
-    .limit(1);
+  const [rows, { idleMinutes }] = await Promise.all([
+    db
+      .select({ s: schema.sessions, u: schema.users })
+      .from(schema.sessions)
+      .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
+      .where(eq(schema.sessions.id, id))
+      .limit(1),
+    getSettings(),
+  ]);
   const row = rows[0];
   if (!row) return null;
   const now = Date.now();
-  const { idleMinutes } = await getSettings();
   const idle = now - row.s.lastSeenAt.getTime() > idleMinutes * 60000;
   if (row.s.expiresAt.getTime() < now || idle || !row.u.isActive) {
     await db.delete(schema.sessions).where(eq(schema.sessions.id, id));
     return null;
   }
   if (now - row.s.lastSeenAt.getTime() > 60000) {
-    await db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(and(eq(schema.sessions.id, id)));
+    // Mise à jour de l'activité après l'envoi de la réponse : elle ne retarde pas la page.
+    after(() => db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(and(eq(schema.sessions.id, id))));
   }
   const u = row.u;
   return {

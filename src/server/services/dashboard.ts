@@ -8,9 +8,8 @@ import { shiftMonth, todayNdjamena } from "./rules";
 
 export async function dashboardData(user: CurrentUser) {
   const today = todayNdjamena();
-  const scope = await getScope(user);
+  const [scope, settings] = await Promise.all([getScope(user), getSettings()]);
   const admin = isAdmin(user.role);
-  const settings = await getSettings();
   const empWhere = and(
     ne(schema.employees.status, "LEFT"),
     lte(schema.employees.hireDate, today),

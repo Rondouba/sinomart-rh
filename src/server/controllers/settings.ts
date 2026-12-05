@@ -1,4 +1,5 @@
 "use server";
+import { invalidateSettings } from "@/server/services/settings";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
@@ -92,6 +93,7 @@ export async function saveSettings(_: ActionResult | null, fd: FormData): Promis
     for (const [k, v] of Object.entries(values)) {
       await db.insert(schema.settings).values({ key: k, value: v }).onConflictDoUpdate({ target: schema.settings.key, set: { value: v } });
     }
+    invalidateSettings();
     await audit(db, user, { action: "settings.update", entity: "settings", after: values });
     return { ok: true, message: "success.saved" };
   });

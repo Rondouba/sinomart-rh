@@ -1,5 +1,6 @@
 import "server-only";
-import ExcelJS from "exceljs";
+import { readSheet } from "read-excel-file/node";
+import { buildXlsx } from "@/server/lib/xlsx";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { AppError } from "@/server/auth/rbac";
@@ -9,11 +10,9 @@ import { createEmployee } from "./employees";
 
 export const IMPORT_COLUMNS = ["matricule", "nom", "prenom", "nom_autre_ecriture", "sexe", "poste", "equipe", "role", "type_contrat", "date_embauche", "telephone", "contact_urgence"] as const;
 
-function cellText(v: ExcelJS.CellValue): string {
+function cellText(v: unknown): string {
   if (v == null) return "";
   if (v instanceof Date) return v.toISOString().slice(0, 10);
-  if (typeof v === "object" && "text" in v) return String(v.text);
-  if (typeof v === "object" && "result" in v) return String(v.result ?? "");
   return String(v).trim();
 }
 function toISO(s: string) {
@@ -42,12 +41,9 @@ export async function importEmployees(user: CurrentUser, file: File) {
   const buf = Buffer.from(await file.arrayBuffer());
   let rows: string[][];
   if (buf.subarray(0, 2).toString("latin1") === "PK") {
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buf as unknown as ExcelJS.Buffer);
-    const ws = wb.worksheets[0];
-    if (!ws) throw new AppError("errors.importEmpty");
-    rows = [];
-    ws.eachRow((r) => rows.push((r.values as ExcelJS.CellValue[]).slice(1).map(cellText)));
+    let data: unknown[][];
+    try { data = await readSheet(buf); } catch { throw new AppError("errors.importEmpty"); }
+    rows = data.map((r) => r.map(cellText)).filter((r) => r.some((x) => x));
   } else {
     rows = parseCsv(buf.toString("utf8").replace(/^﻿/, ""));
   }
@@ -85,12 +81,13 @@ export async function importEmployees(user: CurrentUser, file: File) {
   return { created, errors };
 }
 
-export async function importTemplate() {
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Personnel");
-  ws.addRow([...IMPORT_COLUMNS]);
-  ws.addRow(["SM-0042", "ABAKAR", "Fatimé", "", "F", "Caisse", "Caisse A", "membre", "CDI", "15/03/2024", "+235 66 00 00 00", "Mahamat, +235 99 00 00 00"]);
-  ws.getRow(1).font = { bold: true };
-  ws.columns.forEach((c) => { c.width = 20; });
-  return Buffer.from(await wb.xlsx.writeBuffer());
+export function importTemplate() {
+  return buildXlsx({
+    sheetName: "Personnel",
+    rows: [
+      [...IMPORT_COLUMNS],
+      ["SM-0042", "ABAKAR", "Fatimé", "", "F", "Caisse", "Caisse A", "membre", "CDI", "15/03/2024", "+235 66 00 00 00", "Mahamat, +235 99 00 00 00"],
+    ],
+    widths: IMPORT_COLUMNS.map(() => 20),
+  });
 }

@@ -14,5 +14,5 @@ export const Td = ({ className, ...p }: React.TdHTMLAttributes<HTMLTableCellElem
   <td className={cn("border-b border-border px-4 py-3 align-middle", className)} {...p} />
 );
 export const Tr = ({ className, ...p }: React.HTMLAttributes<HTMLTableRowElement>) => (
-  <tr className={cn("transition-colors hover:bg-surface-2/50", className)} {...p} />
+  <tr className={cn("hover:bg-surface-2/50", className)} {...p} />
 );

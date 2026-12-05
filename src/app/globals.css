@@ -3,53 +3,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f5f6f8;
+  /* Palette tirée du logo : bleu Sinomart #006CDC, marine #002454. */
+  --bg: #f3f4f6;
   --surface: #ffffff;
   --surface-2: #f0f2f5;
-  --border: #e2e6ec;
-  --fg: #111827;
-  --muted: #5b6472;
-  --primary: #1f4fd1;
-  --primary-hover: #1a43b3;
-  --primary-soft: #e8eefc;
+  --border: #e1e4e9;
+  --fg: #101828;
+  --muted: #596274;
+  --brand-navy: #002454;
+  --primary: #006cdc;
+  --primary-hover: #0059b8;
+  --primary-soft: #e7f0fc;
   --primary-fg: #ffffff;
-  --nav: #0f1b33;
-  --nav-fg: #c9d3e6;
-  --nav-active: #1b2b4d;
-  --success: #15803d;
-  --success-soft: #e7f6ec;
-  --warning: #b45309;
-  --warning-soft: #fdf1e2;
-  --danger: #c0262d;
-  --danger-soft: #fdecec;
-  --info: #0e6b8c;
-  --info-soft: #e5f3f8;
-  --ring: #1f4fd155;
+  --nav: #ffffff;
+  --nav-fg: #475164;
+  --nav-active: #eaf2fd;
+  --nav-active-fg: #00519f;
+  --success: #12804a;
+  --success-soft: #e6f5ec;
+  --warning: #a95c05;
+  --warning-soft: #fcf1e1;
+  --danger: #c4262e;
+  --danger-soft: #fcecec;
+  --info: #0b6a8a;
+  --info-soft: #e4f2f7;
+  --ring: #006cdc4d;
+  --skeleton: #e4e7ec;
   color-scheme: light;
 }
 .dark {
-  --bg: #0b1120;
-  --surface: #111a2c;
-  --surface-2: #17223a;
-  --border: #23304a;
-  --fg: #e6eaf2;
-  --muted: #94a0b8;
-  --primary: #5b8cff;
-  --primary-hover: #7aa2ff;
-  --primary-soft: #1a2a4d;
-  --primary-fg: #0b1120;
-  --nav: #080e1b;
-  --nav-fg: #b4bfd6;
-  --nav-active: #18243f;
-  --success: #4ade80;
-  --success-soft: #12301f;
-  --warning: #fbbf24;
-  --warning-soft: #33280e;
-  --danger: #f87171;
-  --danger-soft: #3a1518;
-  --info: #5ec8e6;
-  --info-soft: #0f2d38;
-  --ring: #5b8cff66;
+  /* Graphite neutre : le bleu reste réservé aux actions et à l'état actif. */
+  --bg: #0e1012;
+  --surface: #16181c;
+  --surface-2: #1d2025;
+  --border: #2a2e35;
+  --fg: #eceef1;
+  --muted: #9ba2ad;
+  --brand-navy: #e9eef6;
+  --primary: #3b8ef0;
+  --primary-hover: #5ea2f3;
+  --primary-soft: #182638;
+  --primary-fg: #ffffff;
+  --nav: #121417;
+  --nav-fg: #a9afb9;
+  --nav-active: #1f242b;
+  --nav-active-fg: #ffffff;
+  --success: #4cc38a;
+  --success-soft: #14271d;
+  --warning: #e7a93a;
+  --warning-soft: #2c2312;
+  --danger: #f2747a;
+  --danger-soft: #311a1c;
+  --info: #5bbad6;
+  --info-soft: #132a31;
+  --ring: #3b8ef066;
+  --skeleton: #22262c;
   color-scheme: dark;
 }
 
@@ -67,6 +75,8 @@
   --color-nav: var(--nav);
   --color-nav-fg: var(--nav-fg);
   --color-nav-active: var(--nav-active);
+  --color-nav-active-fg: var(--nav-active-fg);
+  --color-brand-navy: var(--brand-navy);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -75,18 +85,26 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: "Inter Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--bg); color: var(--fg); font-feature-settings: "cv11", "ss01"; }
-[dir="rtl"] body { font-family: "Noto Sans Arabic Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif; }
+body { background: var(--bg); color: var(--fg); }
+[dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 ::selection { background: var(--primary-soft); }
-dialog::backdrop { background: rgb(8 14 27 / 0.55); backdrop-filter: blur(2px); }
+dialog::backdrop { background: rgb(10 12 15 / 0.55); }
 .tabular { font-variant-numeric: tabular-nums; }
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; color: #000; }
   .print-full { margin: 0 !important; padding: 0 !important; }
 }
+
+/* Barre de progression de navigation : visible dès le clic, avant la réponse du serveur. */
+@keyframes nav-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.nav-progress { position: fixed; inset-inline: 0; top: 0; height: 2px; z-index: 60; overflow: hidden; pointer-events: none; }
+.nav-progress::after { content: ""; position: absolute; inset-block: 0; width: 40%; background: var(--primary); animation: nav-progress 0.9s ease-in-out infinite; }
+@keyframes skeleton { 50% { opacity: 0.55; } }
+.skeleton { background: var(--skeleton); border-radius: 6px; animation: skeleton 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nav-progress::after, .skeleton { animation: none; } }

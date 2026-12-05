@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   monthlyQuota, countRequestDays, weeklyRestViolations, civilWeeksOfMonth, indicativeLeaveBalance,
   regularizationAllowed, weekday, todayNdjamena, monthDays,
-} from "../src/server/services/rules";
+} from "../src/server/services/rules.ts";
 
 const none = new Set<string>();
 const restEveryMonday = (y: number, m: number) => new Set(monthDays(y, m).filter((d) => weekday(d) === 0));

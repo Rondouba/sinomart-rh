@@ -151,7 +151,7 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
                         ) : (
                           <button type="button" disabled={!editable} onClick={() => toggle(r, d)} aria-pressed={isRest}
                             aria-label={`${r.firstName} ${r.lastName} ${fmtDate(d)} ${isRest ? t("planning.rest") : t("planning.work")}`}
-                            className={cn("grid h-7 w-[22px] place-items-center rounded text-[11px] transition-colors",
+                            className={cn("grid h-7 w-[22px] place-items-center rounded text-[11px]",
                               isRest ? "bg-primary text-primary-fg font-semibold" : h?.isOff ? "bg-info-soft/70" : "hover:bg-surface-2",
                               editable ? "cursor-pointer" : "cursor-default")}>
                             {isRest ? "R" : h?.isOff ? "·" : ""}

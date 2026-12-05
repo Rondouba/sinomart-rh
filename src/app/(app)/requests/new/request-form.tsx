@@ -30,7 +30,7 @@ export function RequestForm({ employees, defaultEmployee, today, regularizationH
       <FormField name="type" label={t("common.type")} required className="sm:col-span-2">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
           {TYPES.map((k) => (
-            <label key={k} className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2.5 text-center text-sm font-medium transition-colors ${type === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>
+            <label key={k} className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2.5 text-center text-sm font-medium ${type === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>
               <input type="radio" name="type" value={k} checked={type === k} onChange={() => setType(k)} className="sr-only" />{t(`absenceType.${k}`)}
             </label>
           ))}

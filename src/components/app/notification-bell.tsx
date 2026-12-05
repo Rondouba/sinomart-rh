@@ -48,7 +48,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
         {unread > 0 && <span className="absolute end-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white tabular dark:text-bg">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
-        <div className="absolute end-0 top-11 z-50 w-[min(92vw,380px)] overflow-hidden rounded-xl border border-border bg-surface shadow-xl">
+        <div className="absolute end-0 top-11 z-50 w-[min(92vw,380px)] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_12px_32px_rgb(0_0_0/0.16)]">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold">{t("common.notifications")}</p>
             {unread > 0 && (

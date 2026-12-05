@@ -1,5 +1,7 @@
-import "@fontsource-variable/inter";
-import "@fontsource-variable/noto-sans-arabic";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
@@ -16,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("appTagline"),
     applicationName: "Sinomart RH",
     manifest: "/manifest.webmanifest",
-    icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
+    icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icons/favicon-32.png", type: "image/png", sizes: "32x32" }], apple: "/icons/apple-touch-icon.png" },
     robots: { index: false, follow: false },
   };
 }
@@ -25,8 +27,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#121417" },
   ],
 };
 

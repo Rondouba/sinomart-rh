@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const variants = {
-  primary: "bg-primary text-primary-fg hover:bg-primary-hover shadow-sm",
+  primary: "bg-primary text-primary-fg hover:bg-primary-hover",
   secondary: "bg-surface text-fg border border-border hover:bg-surface-2",
   ghost: "text-fg hover:bg-surface-2",
   danger: "bg-danger text-white hover:opacity-90 dark:text-bg",
@@ -15,7 +15,7 @@ export type ButtonSize = keyof typeof sizes;
 
 export const buttonClass = (variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string) =>
   cn(
-    "inline-flex items-center justify-center rounded-lg font-medium transition-colors whitespace-nowrap",
+    "inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap select-none active:translate-y-px",
     "disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2",
     variants[variant], sizes[size], className,
   );

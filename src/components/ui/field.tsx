@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const base = "w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-muted/70 transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-[var(--ring)] disabled:opacity-60 aria-[invalid=true]:border-danger";
+const base = "w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-[var(--ring)] disabled:opacity-60 aria-[invalid=true]:border-danger";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(base, "h-10", className)} {...props} />;
