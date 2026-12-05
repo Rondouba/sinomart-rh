@@ -1,0 +1,124 @@
+"use client";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Copy, KeyRound, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, useDialog } from "@/components/ui/dialog";
+import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
+import { Input, Select } from "@/components/ui/field";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Alert } from "@/components/ui/misc";
+import { newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+
+function TempPassword({ password }: { password: string }) {
+  const t = useTranslations("settings");
+  const { close } = useDialog();
+  return (
+    <div className="space-y-4">
+      <Alert tone="success" title={t("tempTitle")}>{t("tempText")}</Alert>
+      <div className="flex items-center gap-2">
+        <code className="flex-1 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-center font-mono text-base tracking-wider select-all">{password}</code>
+        <Button variant="secondary" size="icon" aria-label={t("copy")} onClick={async () => { await navigator.clipboard.writeText(password); toast.success(t("copied")); }}><Copy className="h-4 w-4" /></Button>
+      </div>
+      <div className="flex justify-end"><Button onClick={close}>{t("done")}</Button></div>
+    </div>
+  );
+}
+
+export function NewUserDialog({ employees, dg }: { employees: { id: string; name: string }[]; dg: boolean }) {
+  const t = useTranslations();
+  return (
+    <Dialog title={t("settings.newAccount")} description={t("settings.newAccountHint")} trigger={(open) => <button type="button" onClick={open} className={buttonClass()}><UserPlus className="h-4 w-4" />{t("settings.newAccount")}</button>}>
+      <NewUserBody employees={employees} dg={dg} />
+    </Dialog>
+  );
+}
+function NewUserBody({ employees, dg }: { employees: { id: string; name: string }[]; dg: boolean }) {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [pwd, setPwd] = useState<string | null>(null);
+  const [role, setRole] = useState("CHEF_EQUIPE");
+  if (pwd) return <TempPassword password={pwd} />;
+  return (
+    <ActionForm action={newUser as never} onSuccess={(r) => setPwd((r.data as { password: string }).password)} className="flex flex-col gap-4">
+      <FormField name="role" label={t("common.role")} required>
+        <Select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>
+          <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>
+          {dg && <option value="DIRECTEUR_GENERAL">{t("roles.DIRECTEUR_GENERAL")}</option>}
+        </Select>
+      </FormField>
+      <FormField name="employeeId" label={t("settings.linkedEmployee")} required={role === "CHEF_EQUIPE"} hint={t("settings.linkedEmployeeHint")}>
+        <Select id="employeeId" name="employeeId" defaultValue="">
+          <option value="">{role === "CHEF_EQUIPE" ? t("settings.chooseEmployee") : t("settings.noEmployee")}</option>
+          {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </Select>
+      </FormField>
+      {role !== "CHEF_EQUIPE" && <FormField name="displayName" label={t("settings.displayName")}><Input id="displayName" name="displayName" maxLength={80} /></FormField>}
+      <FormField name="email" label={t("settings.email")} required><Input id="email" name="email" type="email" required autoComplete="off" /></FormField>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>{t("common.cancel")}</Button><SubmitButton>{t("common.create")}</SubmitButton></div>
+    </ActionForm>
+  );
+}
+
+export function ResetPasswordButton({ id, name }: { id: string; name: string }) {
+  const t = useTranslations();
+  return (
+    <Dialog title={t("settings.resetTitle", { name })} description={t("settings.resetHint")} size="sm"
+      trigger={(open) => <button type="button" onClick={open} className={buttonClass("ghost", "sm")}><KeyRound className="h-4 w-4" />{t("settings.reset")}</button>}>
+      <ResetBody id={id} />
+    </Dialog>
+  );
+}
+function ResetBody({ id }: { id: string }) {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [pwd, setPwd] = useState<string | null>(null);
+  if (pwd) return <TempPassword password={pwd} />;
+  return (
+    <ActionForm action={resetPassword as never} onSuccess={(r) => setPwd((r.data as { password: string }).password)} className="flex justify-end gap-2">
+      <input type="hidden" name="id" value={id} />
+      <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button><SubmitButton variant="danger">{t("settings.reset")}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function HolidayForm({ icon }: { icon: React.ReactNode }) {
+  const t = useTranslations();
+  return (
+    <ActionForm action={saveHoliday} resetOnSuccess className="flex flex-wrap items-end gap-3">
+      <FormField name="date" label={t("common.date")} required><Input id="date" name="date" type="date" required /></FormField>
+      <FormField name="name" label={t("settings.holidayName")} required className="min-w-[220px] flex-1"><Input id="name" name="name" maxLength={80} required /></FormField>
+      <label className="flex h-10 items-center gap-2 text-sm"><input type="checkbox" name="isOff" defaultChecked className="h-4 w-4 accent-[var(--primary)]" />{t("settings.holidayOff")}</label>
+      <SubmitButton>{icon}{t("common.add")}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function PositionForm({ id, code, label, name, minStaff, disabled }: { id: number; code: string; label: string; name: string; minStaff: number; disabled: boolean }) {
+  const t = useTranslations();
+  return (
+    <ActionForm action={savePosition} className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-3">
+      <input type="hidden" name="id" value={id} />
+      <div className="min-w-[120px] pb-2.5 text-sm font-semibold">{label} <span className="text-xs font-normal text-muted">({code})</span></div>
+      <FormField name="name" label={t("settings.positionName")} className="min-w-[180px] flex-1"><Input id={`name-${id}`} name="name" defaultValue={name} maxLength={60} disabled={disabled} /></FormField>
+      <FormField name="minStaff" label={t("settings.minStaff")} className="w-32"><Input id={`min-${id}`} name="minStaff" type="number" min={0} max={500} defaultValue={minStaff} disabled={disabled} /></FormField>
+      {!disabled && <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>}
+    </ActionForm>
+  );
+}
+
+const PARAMS = ["restDaysPerMonth", "regularizationHours", "idleMinutes", "familyEventCapDays", "pendingAlertHours"] as const;
+export function SettingsForm({ values, disabled }: { values: Record<string, number>; disabled: boolean }) {
+  const t = useTranslations("settings");
+  return (
+    <ActionForm action={saveSettings} className="grid gap-5 sm:grid-cols-2">
+      {PARAMS.map((k) => (
+        <FormField key={k} name={k} label={t(`param.${k}`)} hint={t(`paramHint.${k}`)}>
+          <Input id={k} name={k} type="number" defaultValue={values[k]} disabled={disabled} />
+        </FormField>
+      ))}
+      {!disabled && <div className="flex justify-end sm:col-span-2"><SubmitButton>{t("save")}</SubmitButton></div>}
+    </ActionForm>
+  );
+}

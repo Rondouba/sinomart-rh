@@ -1,0 +1,77 @@
+import "server-only";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, lt } from "drizzle-orm";
+import { db, schema } from "@/server/db";
+import { getSettings } from "@/server/services/settings";
+
+const SECURE = process.env.NODE_ENV === "production";
+export const SESSION_COOKIE = SECURE ? "__Host-srh_session" : "srh_session";
+const ABSOLUTE_MS = 12 * 3600 * 1000;
+
+const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
+
+export async function clientInfo() {
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim() || null;
+  return { ip, userAgent: h.get("user-agent")?.slice(0, 300) ?? null };
+}
+
+export async function createSession(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const { ip, userAgent } = await clientInfo();
+  const expiresAt = new Date(Date.now() + ABSOLUTE_MS);
+  await db.insert(schema.sessions).values({ id: hashToken(token), userId, expiresAt, ip, userAgent });
+  // Nettoyage opportuniste des sessions expirées
+  await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()));
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true, secure: SECURE, sameSite: "lax", path: "/", expires: expiresAt,
+  });
+}
+
+export async function destroySession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) await db.delete(schema.sessions).where(eq(schema.sessions.id, hashToken(token)));
+  store.delete(SESSION_COOKIE);
+}
+
+export async function destroyUserSessions(userId: string) {
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+}
+
+export type CurrentUser = Pick<
+  typeof schema.users.$inferSelect,
+  "id" | "email" | "role" | "employeeId" | "displayName" | "mustChangePassword" | "locale"
+> & { sessionId: string };
+
+/** Utilisateur de la requête courante, ou null. Vérifie expiration, inactivité et statut du compte. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token || token.length > 100) return null;
+  const id = hashToken(token);
+  const rows = await db
+    .select({ s: schema.sessions, u: schema.users })
+    .from(schema.sessions)
+    .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
+    .where(eq(schema.sessions.id, id))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const now = Date.now();
+  const { idleMinutes } = await getSettings();
+  const idle = now - row.s.lastSeenAt.getTime() > idleMinutes * 60000;
+  if (row.s.expiresAt.getTime() < now || idle || !row.u.isActive) {
+    await db.delete(schema.sessions).where(eq(schema.sessions.id, id));
+    return null;
+  }
+  if (now - row.s.lastSeenAt.getTime() > 60000) {
+    await db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(and(eq(schema.sessions.id, id)));
+  }
+  const u = row.u;
+  return {
+    id: u.id, email: u.email, role: u.role, employeeId: u.employeeId, displayName: u.displayName,
+    mustChangePassword: u.mustChangePassword, locale: u.locale, sessionId: id,
+  };
+});

@@ -1,0 +1,222 @@
+{
+  "common": {
+    "appTagline": "Gestion du personnel de Sinomart : effectifs, repos, permissions et dossiers.",
+    "save": "Enregistrer", "cancel": "Annuler", "close": "Fermer", "edit": "Modifier", "create": "Créer", "add": "Ajouter", "remove": "Supprimer",
+    "search": "Rechercher", "filter": "Filtrer", "all": "Toutes", "yes": "Oui", "no": "Non", "loading": "Chargement…",
+    "previous": "Précédent", "next": "Suivant", "logout": "Se déconnecter", "language": "Langue", "theme": "Thème",
+    "light": "Clair", "dark": "Sombre", "system": "Système", "notifications": "Notifications", "noNotifications": "Aucune notification.",
+    "markAllRead": "Tout marquer comme lu", "team": "Équipe", "position": "Poste", "employee": "Employé", "role": "Rôle",
+    "status": "Statut", "type": "Type", "reason": "Motif", "comment": "Commentaire", "date": "Date", "days": "Jours",
+    "from": "Du", "to": "Au", "total": "Total", "user": "Utilisateur", "active": "Actif", "inactive": "Inactif", "demo": "Démo",
+    "recordedOn": "Saisi le", "updatedAt": "Dernière modification", "result": "Résultat",
+    "mainNav": "Navigation principale", "openMenu": "Ouvrir le menu",
+    "notFoundTitle": "Page introuvable", "notFoundText": "L'adresse demandée n'existe pas ou n'est plus disponible.", "backHome": "Retour au tableau de bord",
+    "errorTitle": "Une erreur est survenue", "errorText": "L'opération n'a pas pu aboutir. Réessayez dans un instant.", "retry": "Réessayer",
+    "accessDeniedTitle": "Accès refusé", "accessDeniedText": "Votre profil ne permet pas d'ouvrir cette page."
+  },
+  "nav": {
+    "dashboard": "Tableau de bord", "employees": "Personnel", "teams": "Équipes", "planning": "Planning", "requests": "Demandes",
+    "approvals": "Validation", "reports": "Récapitulatif", "settings": "Paramètres", "audit": "Journal d'audit", "profile": "Mon profil"
+  },
+  "roles": { "CHEF_EQUIPE": "Chef d'équipe", "RESP_PERSONNEL": "Responsable du personnel", "DIRECTEUR_GENERAL": "Directeur général" },
+  "employeeRole": { "LEADER": "Chef d'équipe", "MEMBER": "Membre" },
+  "employeeStatus": { "ACTIVE": "Actif", "SUSPENDED": "Suspendu", "LEFT": "Sorti" },
+  "contract": { "CDI": "CDI", "CDD": "CDD", "JOURNALIER": "Journalier", "STAGE": "Stage" },
+  "positions": { "CAISSE": "Caisse", "RAYON": "Rayon", "MAGASIN": "Magasin", "SERVICE": "Service" },
+  "absenceType": {
+    "PERSONAL": "Permission personnelle", "FAMILY_EVENT": "Événement familial", "SICKNESS": "Maladie",
+    "ANNUAL_LEAVE": "Congé annuel", "UNJUSTIFIED": "Absence non justifiée", "SUSPENSION": "Mise à pied"
+  },
+  "absenceTypeShort": { "PERSONAL": "Perm.", "FAMILY_EVENT": "Fam.", "SICKNESS": "Mal.", "ANNUAL_LEAVE": "Congé", "UNJUSTIFIED": "Non just.", "SUSPENSION": "M. à pied" },
+  "requestStatus": { "PENDING": "En attente", "APPROVED": "Accordée", "REJECTED": "Refusée", "CANCELLED": "Annulée" },
+  "scheduleStatus": { "NONE": "Non commencé", "DRAFT": "Brouillon", "SUBMITTED": "Soumis", "VALIDATED": "Validé", "RETURNED": "Renvoyé" },
+  "months": { "m1": "Janvier", "m2": "Février", "m3": "Mars", "m4": "Avril", "m5": "Mai", "m6": "Juin", "m7": "Juillet", "m8": "Août", "m9": "Septembre", "m10": "Octobre", "m11": "Novembre", "m12": "Décembre" },
+  "weekdays": { "d0": "L", "d1": "M", "d2": "M", "d3": "J", "d4": "V", "d5": "S", "d6": "D" },
+  "counters": {
+    "quota": "Quota", "rest": "Repos", "absent": "Absences", "balance": "Solde",
+    "leave": "Congé annuel indicatif (année en cours) : {balance} j (acquis {acquired}, pris {taken})",
+    "family": "Événements familiaux cette année : {used} j sur {cap}"
+  },
+  "auth": {
+    "heroTitle": "Le personnel de Sinomart, suivi au jour le jour.",
+    "heroText": "Repos, permissions, plannings et dossiers individuels réunis dans un seul outil, accessible sur téléphone comme sur ordinateur.",
+    "heroPoint1": "Annuaire par poste, équipe et hiérarchie", "heroPoint2": "Repos hebdomadaire contrôlé, compteurs à jour",
+    "heroPoint3": "Accès limité selon le profil, opérations tracées",
+    "loginTitle": "Connexion", "loginSubtitle": "Identifiez-vous avec le compte fourni par l'administration.",
+    "email": "Adresse e-mail", "password": "Mot de passe", "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe",
+    "forgot": "Mot de passe oublié ?", "signIn": "Se connecter", "noSignup": "Les comptes sont créés par les administrateurs de Sinomart.",
+    "forgotTitle": "Mot de passe oublié", "forgotSubtitle": "Indiquez votre adresse : les administrateurs recevront une demande de réinitialisation.",
+    "forgotSubmit": "Envoyer la demande", "forgotDoneTitle": "Demande transmise",
+    "forgotDoneText": "Si un compte correspond à cette adresse, un administrateur vous remettra un mot de passe temporaire.",
+    "backToLogin": "Retour à la connexion",
+    "changeTitle": "Changer le mot de passe", "changeSubtitle": "Compte de {name}.",
+    "firstLoginNotice": "Pour votre sécurité, choisissez un mot de passe personnel avant de continuer.",
+    "currentPassword": "Mot de passe actuel", "newPassword": "Nouveau mot de passe", "confirmPassword": "Confirmer le nouveau mot de passe",
+    "passwordRules": "10 caractères minimum, avec au moins une lettre et un chiffre.", "changeSubmit": "Mettre à jour le mot de passe"
+  },
+  "dashboard": {
+    "hello": "Bonjour {name}", "subtitle": "Situation du {date}",
+    "expected": "Effectif attendu", "expectedHint": "sur {total} employés", "resting": "En repos", "absent": "Absents", "pending": "Demandes en attente",
+    "alerts": "Points d'attention", "byPosition": "Effectif attendu par poste", "byPositionHint": "Calculé à partir du planning et des absences enregistrées.",
+    "belowMin": "Sous le minimum ({min})", "expectedOf": "{expected} attendus sur {total}", "restAbsent": "{rest} en repos · {absent} absents",
+    "noStaff": "Aucun employé dans votre périmètre.", "absencesToday": "Absences du jour", "noAbsence": "Aucune absence enregistrée aujourd'hui.",
+    "holidayToday": "Jour férié : {name}", "holidayOff": "Jour chômé.", "holidayWorked": "Jour travaillé.",
+    "alert": {
+      "understaffed": "{position} : {expected} attendus, minimum {min}",
+      "pendingLate": "{n, plural, one {# demande attend} other {# demandes attendent}} une décision depuis plus de {h} h",
+      "passwordResets": "{n, plural, one {# demande} other {# demandes}} de réinitialisation de mot de passe",
+      "nextMonthNotValidated": "{n, plural, one {# équipe n'a} other {# équipes n'ont}} pas de planning validé pour le mois prochain",
+      "schedulesToValidate": "{n, plural, one {# planning soumis attend} other {# plannings soumis attendent}} votre validation"
+    }
+  },
+  "employees": {
+    "subtitle": "{n, plural, =0 {Aucun employé} one {# employé} other {# employés}}",
+    "new": "Nouvel employé", "newHint": "Les champs marqués d'un astérisque sont obligatoires.", "edit": "Modifier : {name}",
+    "import": "Importer", "searchPlaceholder": "Nom, prénom ou matricule", "allPositions": "Tous les postes", "allTeams": "Toutes les équipes",
+    "currentStaff": "Personnel en poste", "empty": "Aucun employé trouvé", "emptyHint": "Modifiez la recherche ou les filtres.",
+    "matricule": "Matricule", "lastName": "Nom", "firstName": "Prénom", "altName": "Nom dans une autre écriture", "altNameHint": "Facultatif, par exemple en caractères chinois ou arabes.",
+    "sex": "Sexe", "female": "Femme", "male": "Homme", "contract": "Type de contrat", "hireDate": "Date d'embauche", "phone": "Téléphone",
+    "emergency": "Contact d'urgence", "noTeam": "Sans équipe", "roleHint": "Désigner un chef remplace le chef actuel de l'équipe.",
+    "deactivate": "Désactiver", "deactivateTitle": "Désactiver l'employé", "deactivateHint": "L'employé est conservé dans l'historique ; son compte éventuel est bloqué.",
+    "exitDate": "Date de sortie", "exitReason": "Motif de sortie", "reactivate": "Réactiver", "reactivateHint": "L'employé redevient actif, sans équipe.",
+    "thisMonth": "Ce mois-ci", "noRest": "Aucun repos planifié sur la période.", "restHint": "Repos des deux derniers et des deux prochains mois.",
+    "tab": { "permissions": "Permissions", "unjustified": "Absences non justifiées", "warnings": "Avertissements", "suspensions": "Mises à pied", "rest": "Repos", "info": "Informations" },
+    "template": "Télécharger le modèle", "importHint": "Fichier Excel (.xlsx) ou CSV, une ligne par employé.", "columns": "Colonnes attendues",
+    "columnsHint": "Les postes et équipes doivent déjà exister. Dates au format JJ/MM/AAAA. Rôle : « chef » ou « membre ».",
+    "file": "Fichier", "importRun": "Importer", "importResult": "{created} créés · {errors} lignes en erreur", "line": "Ligne {n}"
+  },
+  "teams": {
+    "subtitle": "Une équipe appartient à un poste et a un seul chef.", "empty": "Aucune équipe", "new": "Nouvelle équipe", "name": "Nom de l'équipe",
+    "leader": "Chef d'équipe", "members": "Effectif", "deputy": "Suppléant", "noLeader": "Aucun chef", "noDeputy": "Aucun suppléant", "active": "en cours",
+    "rename": "Renommer", "setLeader": "Désigner le chef", "setLeaderHint": "Seul un membre de l'équipe peut en être le chef.",
+    "setDeputy": "Désigner un suppléant", "setDeputyHint": "Le suppléant agit à la place du chef pendant la période indiquée.",
+    "deactivate": "Désactiver l'équipe", "deactivateHint": "Possible uniquement lorsque l'équipe n'a plus de membres.", "activate": "Réactiver l'équipe"
+  },
+  "planning": {
+    "subtitle": "Cliquez sur un jour pour placer ou retirer un repos. Un repos par semaine au minimum.",
+    "noTeam": "Aucune équipe accessible", "noTeamHint": "Un administrateur doit vous désigner chef ou suppléant d'une équipe.",
+    "undo": "Annuler les changements", "copyPrevious": "Reprendre le mois précédent", "submit": "Soumettre", "validate": "Valider", "return": "Renvoyer",
+    "unsaved": "Modifications non enregistrées.", "violationTitle": "Repos hebdomadaire manquant",
+    "violationText": "Chaque employé doit avoir au moins un jour de repos par semaine (Code du travail, art. 209). Les semaines concernées sont surlignées.",
+    "understaffedTitle": "Effectif sous le minimum du poste ({min}) les jours suivants",
+    "staffing": "Effectif du poste", "rest": "Repos", "work": "Travail", "holiday": "Jour férié chômé", "legendViolation": "Semaine sans repos",
+    "noMembers": "Aucun membre dans cette équipe.", "editValidated": "Modifier un planning validé",
+    "editValidatedHint": "La modification est tracée et recalcule les compteurs. Indiquez le motif."
+  },
+  "requests": {
+    "subtitle": "Demandes de permission et régularisations.", "new": "Nouvelle demande",
+    "newHint": "Le nombre de jours est calculé automatiquement : repos et jours fériés ne sont pas décomptés.",
+    "empty": "Aucune demande", "emptyHint": "Les demandes soumises apparaîtront ici.", "period": "Période", "decision": "Décision",
+    "regularization": "Régularisation", "proof": "Justificatif", "viewProof": "Voir le justificatif", "by": "Par {name}",
+    "cancel": "Annuler", "cancelTitle": "Annuler la demande {number}", "cancelApprovedHint": "La demande est déjà accordée : les jours seront rétablis sur le compteur.",
+    "me": "moi", "start": "Premier jour", "end": "Dernier jour", "endHint": "Laisser vide pour une seule journée.", "halfDay": "Demi-journée",
+    "reasonPlaceholder": "Précisez le motif de l'absence", "proofRequired": "Justificatif (obligatoire)", "proofOptional": "Justificatif (facultatif)",
+    "regularizationHint": "Absence déjà commencée : la demande doit être déposée dans les {h} heures suivant le premier jour.",
+    "regularizationAdmin": "Absence déjà commencée : elle sera enregistrée comme régularisation.",
+    "familyHint": "Plafond de 10 jours par an, non déduits du congé annuel (Code du travail, art. 216).", "send": "Envoyer la demande"
+  },
+  "approvals": {
+    "subtitle": "{n, plural, =0 {Aucune demande en attente} one {# demande en attente} other {# demandes en attente}}",
+    "empty": "Tout est traité", "emptyHint": "Aucune demande n'attend de décision.", "days": "{n} j",
+    "after": "Solde après", "approve": "Accorder", "reject": "Refuser", "approveTitle": "Accorder la demande {number}",
+    "approveHint": "La fiche, le calendrier et les compteurs seront mis à jour automatiquement.", "rejectTitle": "Refuser la demande {number}",
+    "rejectReason": "Motif du refus", "comment": "Commentaire (facultatif)"
+  },
+  "discipline": {
+    "unjustifiedTitle": "Absence non justifiée", "unjustifiedHint": "Seuls les jours de travail prévus sont enregistrés.", "unjustifiedAdd": "Absence non justifiée",
+    "from": "Du", "to": "Au (facultatif)", "note": "Observation", "save": "Enregistrer",
+    "sanctionTitle": "Enregistrer une sanction", "sanctionHint": "Avertissement ou mise à pied, déjà décidé et notifié selon le règlement intérieur.", "sanctionAdd": "Sanction",
+    "kind": "Nature", "kindWARNING": "Avertissement", "kindSUSPENSION": "Mise à pied", "factsDate": "Date des faits", "interviewDate": "Entretien préalable",
+    "notificationDate": "Date de notification", "ruleArticle": "Article du règlement intérieur", "ruleArticleHint": "Ex. : art. 12",
+    "startDate": "Début de la mise à pied", "endDate": "Fin de la mise à pied", "conservatory": "Mise à pied conservatoire", "conservatoryShort": "Conservatoire",
+    "reason": "Faits reprochés", "letter": "Lettre signée", "fileHint": "PDF ou image, 2 Mo maximum.",
+    "legalNotice": "Rappel : entretien préalable, notification écrite et copie à l'Inspecteur du travail (Code du travail, art. 91 à 97).",
+    "noUnjustified": "Aucune absence non justifiée", "none": "Aucune sanction enregistrée", "procedure": "Procédure", "interview": "Entretien",
+    "notified": "Notification", "removeTitle": "Supprimer cette absence non justifiée", "removeHint": "À utiliser pour corriger une erreur ; la suppression est tracée."
+  },
+  "reports": {
+    "title": "Récapitulatif · {month}", "subtitle": "État mensuel par poste et par équipe, destiné à la paie.", "pdf": "Imprimer / PDF",
+    "holidays": "Fériés", "worked": "Travaillés"
+  },
+  "settings": {
+    "subtitle": "Comptes, calendrier et règles de l'application.",
+    "tab": { "accounts": "Comptes", "resets": "Réinitialisations", "holidays": "Jours fériés", "positions": "Postes", "parameters": "Règles", "logins": "Connexions", "demo": "Démonstration" },
+    "noResets": "Aucune demande de réinitialisation.", "email": "E-mail", "lastLogin": "Dernière connexion", "locked": "Bloqué", "mustChange": "Mot de passe à changer",
+    "disable": "Désactiver", "enable": "Activer", "disableTitle": "Désactiver le compte de {name}", "enableTitle": "Activer le compte de {name}",
+    "newAccount": "Nouveau compte", "newAccountHint": "Un mot de passe temporaire sera affiché une seule fois.",
+    "linkedEmployee": "Fiche employé liée", "linkedEmployeeHint": "Obligatoire pour un chef d'équipe.", "chooseEmployee": "Choisir un employé", "noEmployee": "Aucune",
+    "displayName": "Nom affiché", "reset": "Réinitialiser", "resetTitle": "Réinitialiser le mot de passe de {name}",
+    "resetHint": "Un mot de passe temporaire sera généré ; les sessions ouvertes seront fermées.",
+    "tempTitle": "Mot de passe temporaire", "tempText": "Remettez-le en main propre. Il ne sera plus affiché ; la personne devra le changer à sa première connexion.",
+    "copy": "Copier", "copied": "Copié", "done": "Terminé",
+    "holidaysHint": "Les jours fériés sont fixés par décret (Code du travail, art. 211). Ajoutez chaque année les fêtes à date variable.",
+    "holidayName": "Intitulé", "holidayOff": "Chômé", "deleteHoliday": "Supprimer : {name}",
+    "positionsHint": "L'effectif minimum déclenche une alerte lorsqu'un jour descend sous ce seuil.", "positionName": "Nom", "minStaff": "Effectif minimum",
+    "dgOnly": "Seul le Directeur général peut modifier ces éléments.", "ip": "Adresse IP", "loginOk": "Réussie", "loginFail": "Échec",
+    "demoTitle": "Données de démonstration", "demoText": "{n, plural, =0 {Aucune donnée fictive.} one {# employé fictif est présent.} other {# employés fictifs sont présents.}}",
+    "demoPurge": "Supprimer les données fictives", "demoPurgeHint": "Les employés, équipes, plannings et demandes de démonstration seront supprimés ; les comptes de démonstration désactivés.",
+    "save": "Enregistrer",
+    "param": { "restDaysPerMonth": "Repos par mois", "regularizationHours": "Délai de régularisation (heures)", "idleMinutes": "Déconnexion après inactivité (minutes)", "familyEventCapDays": "Plafond événements familiaux (jours/an)", "pendingAlertHours": "Alerte demande en attente (heures)" },
+    "paramHint": { "restDaysPerMonth": "Valeur attendue par employé (RG02).", "regularizationHours": "Après le premier jour d'absence (RG09).", "idleMinutes": "Entre 5 et 240 minutes.", "familyEventCapDays": "Code du travail, art. 216.", "pendingAlertHours": "Signalé sur le tableau de bord." }
+  },
+  "audit": {
+    "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.", "search": "Action (ex. request)", "empty": "Aucune opération",
+    "action": "Action", "object": "Objet", "system": "Système"
+  },
+  "auditAction": {
+    "auth_login": "Connexion", "auth_logout": "Déconnexion", "auth_locked": "Compte bloqué après échecs", "auth_passwordChanged": "Mot de passe changé",
+    "auth_resetRequested": "Réinitialisation demandée", "employee_create": "Employé créé", "employee_update": "Employé modifié", "employee_deactivate": "Employé désactivé",
+    "employee_reactivate": "Employé réactivé", "team_create": "Équipe créée", "team_update": "Équipe renommée", "team_leader": "Chef d'équipe désigné",
+    "team_deputy": "Suppléance", "team_activate": "Équipe réactivée", "team_deactivate": "Équipe désactivée", "schedule_restDays": "Repos modifiés",
+    "schedule_submit": "Planning soumis", "schedule_validate": "Planning validé", "schedule_return": "Planning renvoyé", "request_create": "Demande créée",
+    "request_approve": "Demande accordée", "request_reject": "Demande refusée", "request_cancel": "Demande annulée", "absence_unjustified": "Absence non justifiée",
+    "absence_unjustifiedRemoved": "Absence non justifiée supprimée", "disciplinary_warning": "Avertissement", "disciplinary_suspension": "Mise à pied",
+    "user_create": "Compte créé", "user_passwordReset": "Mot de passe réinitialisé", "user_activate": "Compte activé", "user_deactivate": "Compte désactivé",
+    "holiday_save": "Jour férié enregistré", "holiday_delete": "Jour férié supprimé", "position_update": "Poste modifié", "settings_update": "Règles modifiées",
+    "demo_purge": "Données fictives supprimées", "attachment_view": "Justificatif consulté", "report_export": "Récapitulatif exporté"
+  },
+  "profile": { "myFile": "Ma fiche", "preferences": "Préférences", "preferencesHint": "Enregistrées sur votre compte et sur cet appareil." },
+  "notif": {
+    "requestCreated": "Nouvelle demande {number} pour {name}", "regularizationCreated": "Régularisation {number} pour {name}",
+    "requestApproved": "Demande {number} accordée", "requestRejected": "Demande {number} refusée", "requestCancelled": "Demande {number} annulée",
+    "scheduleSubmitted": "Planning {team} ({month}) soumis pour validation", "scheduleValidated": "Planning {team} ({month}) validé",
+    "scheduleReturned": "Planning {team} ({month}) renvoyé avec un commentaire", "passwordReset": "{name} demande la réinitialisation de son mot de passe",
+    "deputyAssigned": "Vous êtes suppléant de l'équipe {team} du {from} au {to}", "employeeUnavailable": "{name} est indisponible du {from} au {to}"
+  },
+  "success": {
+    "saved": "Modifications enregistrées.", "created": "Création effectuée.", "removed": "Suppression effectuée.", "deactivated": "Employé désactivé.",
+    "reactivated": "Employé réactivé.", "importDone": "Import terminé.", "importPartial": "Import terminé avec des lignes en erreur.",
+    "passwordChanged": "Mot de passe mis à jour.", "resetRequested": "Demande transmise.", "requestSent": "Demande envoyée aux administrateurs.",
+    "regularizationSent": "Régularisation envoyée aux administrateurs.", "approved": "Demande accordée.", "rejected": "Demande refusée.", "cancelled": "Demande annulée.",
+    "scheduleSubmitted": "Planning soumis pour validation.", "scheduleValidated": "Planning validé.", "scheduleReturned": "Planning renvoyé au chef d'équipe.",
+    "copied": "Planning repris du mois précédent.", "accountCreated": "Compte créé.", "passwordReset": "Mot de passe réinitialisé.", "demoPurged": "Données fictives supprimées.",
+    "savedLateWarning": "Enregistré. Attention : faits de plus d'un mois (Code du travail, art. 90).",
+    "savedConservatoryWarning": "Enregistré. Attention : mise à pied conservatoire de plus de 8 jours (Code du travail, art. 98)."
+  },
+  "errors": {
+    "unexpected": "Une erreur inattendue est survenue. Réessayez.", "forbidden": "Vous n'êtes pas autorisé à effectuer cette opération.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous.", "mustChangePassword": "Changez votre mot de passe avant de continuer.",
+    "checkForm": "Vérifiez les champs signalés.", "required": "Champ obligatoire.", "invalidField": "Valeur incorrecte.", "invalidEmail": "Adresse e-mail incorrecte.",
+    "invalidDate": "Date incorrecte.", "tooLong": "Texte trop long.", "invalidPhone": "Numéro de téléphone incorrect.", "invalidMatricule": "Lettres, chiffres, point, tiret ou soulignement uniquement.",
+    "duplicate": "Cet élément existe déjà.", "duplicateMatricule": "Matricule déjà utilisé.", "notFound": "Élément introuvable.",
+    "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.", "accountLocked": "Compte bloqué temporairement après plusieurs échecs. Réessayez dans 15 minutes.",
+    "accountDisabled": "Ce compte est désactivé. Contactez un administrateur.", "tooManyAttempts": "Trop de tentatives. Réessayez plus tard.",
+    "passwordTooShort": "10 caractères minimum.", "passwordTooLong": "128 caractères maximum.", "passwordWeak": "Au moins une lettre et un chiffre.",
+    "passwordMismatch": "Les deux mots de passe ne correspondent pas.", "currentPasswordWrong": "Mot de passe actuel incorrect.", "passwordSame": "Choisissez un mot de passe différent de l'actuel.",
+    "teamNotFound": "Équipe introuvable.", "teamPositionMismatch": "L'équipe choisie appartient à un autre poste.", "employeeLeft": "Cet employé a quitté l'entreprise.",
+    "leaderNotInTeam": "Le chef doit être membre de l'équipe.", "alreadyLeader": "Cet employé dirige déjà une autre équipe.", "invalidRange": "La date de fin précède la date de début.",
+    "deputyIsLeader": "Le suppléant ne peut pas être le chef de l'équipe.", "deputyNeedsAccount": "Le suppléant doit être un chef d'équipe disposant d'un compte actif.",
+    "teamNotEmpty": "L'équipe a encore des membres.", "scheduleLocked": "Le planning est soumis ou validé : il ne peut plus être modifié par le chef.",
+    "reasonRequired": "Un motif est obligatoire.", "pastDateLocked": "Les jours passés ne peuvent plus être modifiés.", "restOnAbsence": "Un repos ne peut pas être placé sur un jour d'absence.",
+    "weeklyRestMissing": "Au moins un employé n'a pas de repos sur une semaine.", "scheduleEmpty": "Aucun planning enregistré pour ce mois.",
+    "rangeTooLong": "Période trop longue.", "halfDaySingle": "La demi-journée ne s'applique qu'à un seul jour.", "regularizationLate": "Le délai de régularisation est dépassé : seul un administrateur peut enregistrer cette absence.",
+    "proofRequired": "Un justificatif est obligatoire pour ce type d'absence.", "noWorkingDays": "La période ne contient aucun jour de travail prévu.",
+    "overlap": "Une absence ou une demande existe déjà sur cette période.", "familyCapExceeded": "Le plafond annuel des événements familiaux serait dépassé.",
+    "alreadyDecided": "Cette demande a déjà été traitée.", "futureDate": "La date ne peut pas être dans le futur.",
+    "fileTooLarge": "Fichier trop volumineux (2 Mo maximum).", "fileType": "Format accepté : PDF, JPEG, PNG ou WEBP.", "fileRequired": "Choisissez un fichier.",
+    "importEmpty": "Le fichier est vide.", "importHeader": "En-têtes manquants : utilisez le modèle.", "importTooMany": "1 000 lignes maximum par import.",
+    "importPosition": "Poste inconnu.", "importTeam": "Équipe inconnue.",
+    "selfAction": "Vous ne pouvez pas effectuer cette opération sur votre propre compte.", "employeeRequired": "Un chef d'équipe doit être lié à une fiche employé.",
+    "employeeHasAccount": "Cet employé a déjà un compte.", "lastDG": "Le dernier compte de Directeur général actif ne peut pas être désactivé.", "outOfRange": "Valeur hors limites."
+  }
+}

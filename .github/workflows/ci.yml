@@ -1,0 +1,26 @@
+name: Contrôles
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typage
+        run: npm run lint
+      - name: Règles de gestion
+        run: npm test
+      - name: Traductions (fr, en, ar, es)
+        run: node scripts/check-i18n.mjs

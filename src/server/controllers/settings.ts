@@ -1,0 +1,107 @@
+"use server";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/server/db";
+import { ADMINS, actor } from "@/server/auth/rbac";
+import { isoDate, reqText, uuid } from "@/server/validation";
+import { audit } from "@/server/services/audit";
+import { createUser, purgeDemo, resetUserPassword, setUserActive } from "@/server/services/users";
+import { DEFAULT_SETTINGS } from "@/server/services/settings";
+import { run, str } from "./run";
+import type { ActionResult } from "./result";
+
+export async function newUser(_: ActionResult | null, fd: FormData): Promise<ActionResult<{ password: string }>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({
+      email: z.string().trim().toLowerCase().email("errors.invalidEmail").max(200),
+      role: z.enum(["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"]),
+      employeeId: z.union([z.literal(""), uuid]).transform((x) => x || null),
+      displayName: z.string().trim().max(80).transform((x) => x || null),
+    }).parse({ email: fd.get("email"), role: fd.get("role"), employeeId: fd.get("employeeId") ?? "", displayName: fd.get("displayName") ?? "" });
+    const password = await createUser(user, v);
+    return { ok: true, message: "success.accountCreated", data: { password } };
+  });
+}
+
+export async function resetPassword(_: ActionResult | null, fd: FormData): Promise<ActionResult<{ password: string }>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const password = await resetUserPassword(user, uuid.parse(fd.get("id")));
+    return { ok: true, message: "success.passwordReset", data: { password } };
+  });
+}
+
+export async function toggleUser(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    await setUserActive(user, uuid.parse(fd.get("id")), str(fd, "active") === "true");
+    return { ok: true, message: "success.saved" };
+  });
+}
+
+export async function saveHoliday(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({ date: isoDate, name: reqText(80), isOff: z.boolean() }).parse({ date: fd.get("date"), name: fd.get("name"), isOff: fd.get("isOff") === "on" });
+    await db.insert(schema.holidays).values(v).onConflictDoUpdate({ target: schema.holidays.date, set: { name: v.name, isOff: v.isOff } });
+    await audit(db, user, { action: "holiday.save", entity: "holiday", entityId: v.date, after: v });
+    return { ok: true, message: "success.saved" };
+  });
+}
+
+export async function deleteHoliday(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const date = isoDate.parse(fd.get("date"));
+    await db.delete(schema.holidays).where(eq(schema.holidays.date, date));
+    await audit(db, user, { action: "holiday.delete", entity: "holiday", entityId: date });
+    return { ok: true, message: "success.removed" };
+  });
+}
+
+export async function savePosition(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(["DIRECTEUR_GENERAL"]);
+    const v = z.object({ id: z.coerce.number().int().positive(), name: reqText(60), minStaff: z.coerce.number().int().min(0).max(500) })
+      .parse({ id: fd.get("id"), name: fd.get("name"), minStaff: fd.get("minStaff") });
+    const [before] = await db.select().from(schema.positions).where(eq(schema.positions.id, v.id));
+    await db.update(schema.positions).set({ name: v.name, minStaff: v.minStaff }).where(eq(schema.positions.id, v.id));
+    await audit(db, user, { action: "position.update", entity: "position", entityId: String(v.id), before, after: v });
+    return { ok: true, message: "success.saved" };
+  });
+}
+
+const limits: Record<keyof typeof DEFAULT_SETTINGS, [number, number]> = {
+  restDaysPerMonth: [4, 6], regularizationHours: [12, 168], idleMinutes: [5, 240], familyEventCapDays: [0, 30], pendingAlertHours: [1, 168], minNoticeDays: [0, 30],
+};
+
+export async function saveSettings(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(["DIRECTEUR_GENERAL"]);
+    const fields: Record<string, string> = {};
+    const values: Record<string, number> = {};
+    for (const [k, [min, max]] of Object.entries(limits)) {
+      const raw = fd.get(k);
+      if (raw == null) continue;
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < min || n > max) fields[k] = "errors.outOfRange";
+      else values[k] = n;
+    }
+    if (Object.keys(fields).length) return { ok: false, error: "errors.checkForm", fields };
+    for (const [k, v] of Object.entries(values)) {
+      await db.insert(schema.settings).values({ key: k, value: v }).onConflictDoUpdate({ target: schema.settings.key, set: { value: v } });
+    }
+    await audit(db, user, { action: "settings.update", entity: "settings", after: values });
+    return { ok: true, message: "success.saved" };
+  });
+}
+
+export async function purgeDemoAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(["DIRECTEUR_GENERAL"]);
+    if (str(fd, "confirm") !== "OK") void 0;
+    await purgeDemo(user);
+    return { ok: true, message: "success.demoPurged" };
+  });
+}

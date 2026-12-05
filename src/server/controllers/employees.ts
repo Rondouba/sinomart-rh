@@ -1,0 +1,49 @@
+"use server";
+import { z } from "zod";
+import { ADMINS, actor } from "@/server/auth/rbac";
+import { employeeSchema, fd2obj, isoDate, reqText, uuid } from "@/server/validation";
+import { createEmployee, deactivateEmployee, reactivateEmployee, updateEmployee } from "@/server/services/employees";
+import { importEmployees } from "@/server/services/import";
+import { run, str } from "./run";
+import type { ActionResult } from "./result";
+
+export async function saveEmployee(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const input = employeeSchema.parse(fd2obj(fd));
+    const id = str(fd, "id");
+    if (id) {
+      await updateEmployee(user, uuid.parse(id), input);
+      return { ok: true, message: "success.saved", redirect: `/employees/${id}` };
+    }
+    const row = await createEmployee(user, input);
+    return { ok: true, message: "success.created", redirect: `/employees/${row.id}` };
+  });
+}
+
+export async function deactivate(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({ id: uuid, exitDate: isoDate, reason: reqText(300) }).parse({ id: fd.get("id"), exitDate: fd.get("exitDate"), reason: fd.get("reason") });
+    await deactivateEmployee(user, v.id, v.exitDate, v.reason);
+    return { ok: true, message: "success.deactivated" };
+  });
+}
+
+export async function reactivate(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    await reactivateEmployee(user, uuid.parse(fd.get("id")));
+    return { ok: true, message: "success.reactivated" };
+  });
+}
+
+export async function importAction(_: ActionResult | null, fd: FormData): Promise<ActionResult<{ created: number; errors: { line: number; message: string }[] }>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const file = fd.get("file");
+    if (!(file instanceof File) || file.size === 0) return { ok: false, error: "errors.fileRequired" };
+    const data = await importEmployees(user, file);
+    return { ok: true, message: data.errors.length ? "success.importPartial" : "success.importDone", data };
+  });
+}

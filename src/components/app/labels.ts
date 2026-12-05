@@ -1,0 +1,11 @@
+import type { Tone } from "@/components/ui/badge";
+
+export const requestTone: Record<string, Tone> = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", CANCELLED: "neutral" };
+export const scheduleTone: Record<string, Tone> = { DRAFT: "neutral", SUBMITTED: "info", VALIDATED: "success", RETURNED: "warning" };
+export const statusTone: Record<string, Tone> = { ACTIVE: "success", SUSPENDED: "warning", LEFT: "neutral" };
+export const absenceTone: Record<string, Tone> = {
+  PERSONAL: "primary", FAMILY_EVENT: "info", SICKNESS: "warning", ANNUAL_LEAVE: "success", UNJUSTIFIED: "danger", SUSPENSION: "danger",
+};
+/** Nom affiché d'un poste : traduction pour les postes standards, sinon le nom saisi. */
+export const positionLabel = (t: (k: string) => string, has: (k: string) => boolean, code: string, name: string) =>
+  has(`positions.${code}`) ? t(`positions.${code}`) : name;

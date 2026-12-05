@@ -1,0 +1,46 @@
+"use client";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+
+const Ctx = createContext<{ close: () => void }>({ close: () => {} });
+export const useDialog = () => useContext(Ctx);
+
+export function Dialog({ trigger, title, description, children, size = "md" }: {
+  trigger: (open: () => void) => React.ReactNode; title: string; description?: string; children: React.ReactNode; size?: "sm" | "md" | "lg";
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const t = useTranslations("common");
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  const close = () => setOpen(false);
+  return (
+    <>
+      {trigger(() => setOpen(true))}
+      <dialog ref={ref} onClose={close} onCancel={close}
+        className={cn("m-auto w-[calc(100%-2rem)] rounded-xl border border-border bg-surface p-0 text-fg shadow-2xl",
+          { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" }[size])}>
+        {open && (
+          <Ctx.Provider value={{ close }}>
+            <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+              <div>
+                <h2 className="text-base font-semibold">{title}</h2>
+                {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+              </div>
+              <button type="button" onClick={close} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={t("close")}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[75dvh] overflow-y-auto px-5 py-4">{children}</div>
+          </Ctx.Provider>
+        )}
+      </dialog>
+    </>
+  );
+}
