@@ -298,7 +298,8 @@
     "setDeputyHint": "Le suppléant agit à la place du chef pendant la période indiquée.",
     "deactivate": "Désactiver l'équipe",
     "deactivateHint": "Possible uniquement lorsque l'équipe n'a plus de membres.",
-    "activate": "Réactiver l'équipe"
+    "activate": "Réactiver l'équipe",
+    "hierarchyLink": "Hiérarchie et accès"
   },
   "planning": {
     "subtitle": "Cliquez sur un jour pour placer ou retirer un repos. Un repos par semaine au minimum.",
@@ -760,5 +761,29 @@
     "since": "Depuis le {at}",
     "neverLogged": "Jamais connecté",
     "nobody": "Personne dans cette catégorie."
+  },
+  "hierarchy": {
+    "title": "Hiérarchie et accès",
+    "subtitle": "Situation au {date} · {people} personnes · {accounts} comptes",
+    "direction": "Direction et administration du personnel",
+    "position": "Poste : {name}",
+    "ledBy": "chef : {name}",
+    "count": "{n, plural, one {# personne} other {# personnes}}",
+    "matricule": "Matricule",
+    "name": "Nom",
+    "function": "Fonction",
+    "profile": "Profil",
+    "login": "Identifiant",
+    "access": "Accès",
+    "tempPassword": "Mot de passe provisoire",
+    "noAccount": "Sans compte",
+    "disabled": "Compte désactivé",
+    "changed": "Mot de passe personnel",
+    "pending": "À remettre",
+    "showPasswords": "Afficher les mots de passe provisoires",
+    "hidePasswords": "Masquer les mots de passe",
+    "print": "Imprimer ou enregistrer en PDF",
+    "pwNotice": "Document confidentiel : il contient les mots de passe provisoires. Chaque personne doit changer le sien à la première connexion. Cet affichage est inscrit au journal d'audit.",
+    "footer": "Connexion avec l'identifiant indiqué (matricule ou adresse e-mail). Le mot de passe provisoire est remplacé par un mot de passe personnel à la première connexion."
   }
 }

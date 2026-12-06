@@ -208,3 +208,48 @@ export async function pendingAccessList(actor: CurrentUser): Promise<CreatedAcce
   await audit(db, actor, { action: "user.tempPasswordsExported", entity: "user", entityId: null, after: { count: list.length } });
   return list;
 }
+
+export type HierarchyPerson = {
+  employeeId: string | null; matricule: string | null; name: string; phone: string | null;
+  position: { code: string; name: string } | null; teamId: string | null; teamName: string | null; isLeader: boolean;
+  role: Role | null; login: string | null; tempPassword: string | null; passwordChanged: boolean; accountActive: boolean;
+};
+
+/**
+ * Organigramme et accès de tout le personnel en activité, pour impression et remise au client.
+ * Les mots de passe provisoires ne sont lus que sur demande, pour les comptes que l'auteur peut gérer, et la lecture est tracée.
+ */
+export async function hierarchySheet(actor: CurrentUser, withPasswords: boolean): Promise<HierarchyPerson[]> {
+  const e = schema.employees, u = schema.users, t = schema.teams, p = schema.positions;
+  const [staff, accountsWithoutEmployee] = await Promise.all([
+    db.select({ id: e.id, matricule: e.matricule, first: e.firstName, last: e.lastName, phone: e.phone, role: e.role,
+      teamId: e.teamId, teamName: t.name, leaderId: t.leaderId, posCode: p.code, posName: p.name,
+      userId: u.id, userRole: u.role, email: u.email, active: u.isActive, must: u.mustChangePassword, enc: u.tempPasswordEnc })
+      .from(e).innerJoin(p, eq(p.id, e.positionId)).leftJoin(t, eq(t.id, e.teamId)).leftJoin(u, eq(u.employeeId, e.id))
+      .where(and(ne(e.status, "LEFT"), eq(e.isDemo, false))).orderBy(asc(e.lastName), asc(e.firstName)),
+    db.select({ id: u.id, role: u.role, email: u.email, name: u.displayName, active: u.isActive, must: u.mustChangePassword, enc: u.tempPasswordEnc })
+      .from(u).where(and(isNull(u.employeeId), eq(u.isActive, true))).orderBy(asc(u.displayName)),
+  ]);
+  let revealed = 0;
+  const pw = (userId: string | null, role: Role | null, must: boolean | null, enc: string | null) => {
+    if (!withPasswords || !userId || !role || !must || !enc || userId === actor.id || !canManageRole(actor.role, role)) return null;
+    const v = open(enc);
+    if (v) revealed++;
+    return v;
+  };
+  const list: HierarchyPerson[] = [
+    ...accountsWithoutEmployee.filter((a) => !a.email.endsWith("@demo.sinomart.td")).map((a) => ({
+      employeeId: null, matricule: null, name: a.name, phone: null, position: null, teamId: null, teamName: null, isLeader: false,
+      role: a.role, login: a.email, tempPassword: pw(a.id, a.role, a.must, a.enc), passwordChanged: !a.must, accountActive: a.active,
+    })),
+    ...staff.map((s) => ({
+      employeeId: s.id, matricule: s.matricule, name: `${s.first} ${s.last}`, phone: s.phone,
+      position: { code: s.posCode, name: s.posName }, teamId: s.teamId, teamName: s.teamName,
+      isLeader: s.role === "LEADER" || (!!s.leaderId && s.leaderId === s.id),
+      role: s.userRole, login: s.userId ? s.matricule : null, tempPassword: pw(s.userId, s.userRole, s.must, s.enc),
+      passwordChanged: s.userId ? !s.must : false, accountActive: !!s.active,
+    })),
+  ];
+  if (withPasswords) await audit(db, actor, { action: "user.hierarchyPrinted", entity: "user", entityId: null, after: { revealed } });
+  return list;
+}

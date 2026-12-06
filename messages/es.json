@@ -298,7 +298,8 @@
     "setDeputyHint": "El suplente actúa en lugar del jefe durante el período indicado.",
     "deactivate": "Desactivar el equipo",
     "deactivateHint": "Solo es posible cuando el equipo ya no tiene miembros.",
-    "activate": "Reactivar el equipo"
+    "activate": "Reactivar el equipo",
+    "hierarchyLink": "Jerarquía y accesos"
   },
   "planning": {
     "subtitle": "Haga clic en un día para poner o quitar un descanso. Como mínimo un descanso por semana.",
@@ -760,5 +761,29 @@
     "since": "Desde el {at}",
     "neverLogged": "Nunca conectado",
     "nobody": "Nadie en esta categoría."
+  },
+  "hierarchy": {
+    "title": "Jerarquía y accesos",
+    "subtitle": "Situación al {date} · {people} personas · {accounts} cuentas",
+    "direction": "Dirección y administración de personal",
+    "position": "Puesto: {name}",
+    "ledBy": "jefe: {name}",
+    "count": "{n, plural, one {# persona} other {# personas}}",
+    "matricule": "Matrícula",
+    "name": "Nombre",
+    "function": "Función",
+    "profile": "Perfil",
+    "login": "Usuario",
+    "access": "Acceso",
+    "tempPassword": "Contraseña provisional",
+    "noAccount": "Sin cuenta",
+    "disabled": "Cuenta desactivada",
+    "changed": "Contraseña personal",
+    "pending": "Por entregar",
+    "showPasswords": "Mostrar contraseñas provisionales",
+    "hidePasswords": "Ocultar contraseñas",
+    "print": "Imprimir o guardar en PDF",
+    "pwNotice": "Documento confidencial: contiene las contraseñas provisionales. Cada persona debe cambiar la suya en el primer inicio de sesión. Esta consulta queda registrada en el registro de auditoría.",
+    "footer": "Inicie sesión con el usuario indicado (matrícula o correo). La contraseña provisional se sustituye por una personal en el primer inicio de sesión."
   }
 }

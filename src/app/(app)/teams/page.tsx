@@ -10,6 +10,8 @@ import { Empty, PageHeader } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { positionLabel } from "@/components/app/labels";
+import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
 import { TeamCreateDialog, TeamRowActions } from "./team-dialogs";
 import { fmtDate } from "@/lib/utils";
 
@@ -31,7 +33,7 @@ export default async function TeamsPage() {
   return (
     <>
       <PageHeader title={t("nav.teams")} description={t("teams.subtitle")}
-        actions={<TeamCreateDialog positions={positions.filter((p) => p.isActive).map((p) => ({ id: p.id, label: pos(p.code, p.name) }))} />} />
+        actions={<div className="flex flex-wrap gap-2"><Link href="/teams/hierarchy" className={buttonClass("secondary")}>{t("teams.hierarchyLink")}</Link><TeamCreateDialog positions={positions.filter((p) => p.isActive).map((p) => ({ id: p.id, label: pos(p.code, p.name) }))} /></div>} />
       <Card>
         {teams.length === 0 ? <Empty icon={Network} title={t("teams.empty")} /> : (
           <Table>

@@ -298,7 +298,8 @@
     "setDeputyHint": "The deputy acts for the leader during the given period.",
     "deactivate": "Deactivate team",
     "deactivateHint": "Only possible once the team has no members.",
-    "activate": "Reactivate team"
+    "activate": "Reactivate team",
+    "hierarchyLink": "Hierarchy and access"
   },
   "planning": {
     "subtitle": "Click a day to add or remove a rest day. At least one rest day per week.",
@@ -760,5 +761,29 @@
     "since": "Since {at}",
     "neverLogged": "Never signed in",
     "nobody": "Nobody in this category."
+  },
+  "hierarchy": {
+    "title": "Hierarchy and access",
+    "subtitle": "As of {date} · {people} people · {accounts} accounts",
+    "direction": "Management and HR administration",
+    "position": "Position: {name}",
+    "ledBy": "leader: {name}",
+    "count": "{n, plural, one {# person} other {# people}}",
+    "matricule": "Staff no.",
+    "name": "Name",
+    "function": "Function",
+    "profile": "Profile",
+    "login": "Login",
+    "access": "Access",
+    "tempPassword": "Temporary password",
+    "noAccount": "No account",
+    "disabled": "Account disabled",
+    "changed": "Personal password set",
+    "pending": "To hand over",
+    "showPasswords": "Show temporary passwords",
+    "hidePasswords": "Hide passwords",
+    "print": "Print or save as PDF",
+    "pwNotice": "Confidential document: it contains temporary passwords. Each person must change theirs at first sign-in. This view is recorded in the audit log.",
+    "footer": "Sign in with the login shown (staff number or e-mail address). The temporary password is replaced by a personal one at first sign-in."
   }
 }
