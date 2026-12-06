@@ -1,5 +1,5 @@
 import "server-only";
-import { strToU8, zipSync } from "fflate";
+import { strToU8, Unzip, UnzipInflate, zipSync } from "fflate";
 
 /**
  * Générateur XLSX minimal (une feuille, en-tête en gras, première ligne figée).
@@ -57,4 +57,26 @@ export function buildXlsx(opts: { sheetName: string; rows: Cell[][]; widths?: nu
     "xl/worksheets/sheet1.xml": strToU8(sheet),
   };
   return Buffer.from(zipSync(files, { level: 6 }));
+}
+
+/**
+ * Contrôle d'une archive .xlsx reçue AVANT de la décompresser pour de bon :
+ * un fichier de 2 Mo peut se décompresser en plusieurs Go (« bombe zip »).
+ * Renvoie false si l'archive dépasse le volume ou le nombre de fichiers autorisés.
+ */
+export function zipWithinLimits(buf: Uint8Array, maxTotal = 30 * 1024 * 1024, maxEntries = 200): boolean {
+  let total = 0, entries = 0, ok = true;
+  const uz = new Unzip((file) => {
+    if (!ok) return;
+    if (++entries > maxEntries) { ok = false; return; }
+    file.ondata = (err, chunk) => {
+      if (err) { ok = false; return; }
+      total += chunk.length;
+      if (total > maxTotal) { ok = false; file.terminate(); }
+    };
+    file.start();
+  });
+  uz.register(UnzipInflate);
+  try { uz.push(buf, true); } catch { return false; }
+  return ok;
 }

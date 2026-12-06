@@ -15,7 +15,10 @@ const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 
 export async function clientInfo() {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim() || null;
+  // Sur Vercel, x-forwarded-for est réécrit par la plateforme : sa première valeur est fiable.
+  // Ailleurs, on ne fait confiance qu'à x-real-ip posé par le proxy.
+  const raw = process.env.VERCEL ? h.get("x-forwarded-for")?.split(",")[0] : h.get("x-real-ip");
+  const ip = (raw ?? "").trim().slice(0, 64) || null;
   return { ip, userAgent: h.get("user-agent")?.slice(0, 300) ?? null };
 }
 
@@ -36,10 +39,6 @@ export async function destroySession() {
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) await db.delete(schema.sessions).where(eq(schema.sessions.id, hashToken(token)));
   store.delete(SESSION_COOKIE);
-}
-
-export async function destroyUserSessions(userId: string) {
-  await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
 }
 
 export type CurrentUser = Pick<
@@ -69,7 +68,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     await db.delete(schema.sessions).where(eq(schema.sessions.id, id));
     return null;
   }
-  if (now - row.s.lastSeenAt.getTime() > 60000) {
+  // Les appels d'interrogation automatique (cloche de notifications) ne prolongent pas la session.
+  const isPoll = (await headers()).get("x-srh-poll") === "1";
+  if (!isPoll && now - row.s.lastSeenAt.getTime() > 60000) {
     // Mise à jour de l'activité après l'envoi de la réponse : elle ne retarde pas la page.
     after(() => db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(and(eq(schema.sessions.id, id))));
   }

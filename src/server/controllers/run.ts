@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
+import { refresh } from "next/cache";
 import { ZodError } from "zod";
 import { AppError } from "@/server/auth/rbac";
 import type { ActionResult } from "./result";
@@ -7,7 +8,10 @@ import type { ActionResult } from "./result";
 /** Enveloppe commune des contrôleurs : erreurs métier traduisibles, aucune fuite de détail technique. */
 export async function run<T>(fn: () => Promise<ActionResult<T> | void>): Promise<ActionResult<T>> {
   try {
-    return (await fn()) ?? { ok: true };
+    const r = (await fn()) ?? { ok: true };
+    // L'interface à jour revient dans la réponse même de l'action : pas de second aller-retour côté client.
+    if (r.ok && !r.redirect) refresh();
+    return r;
   } catch (e) {
     unstable_rethrow(e);
     if (e instanceof AppError) return { ok: false, error: e.code };

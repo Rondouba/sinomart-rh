@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   monthlyQuota, countRequestDays, weeklyRestViolations, civilWeeksOfMonth, indicativeLeaveBalance,
-  regularizationAllowed, weekday, todayNdjamena, monthDays,
+  regularizationAllowed, weekday, todayNdjamena, monthDays, visibleAbsenceType,
 } from "../src/server/services/rules.ts";
 
 const none = new Set<string>();
@@ -62,4 +62,35 @@ test("RG09 — délai de régularisation 48 h", () => {
 test("date du jour à N'Djamena", () => {
   assert.equal(todayNdjamena(Date.UTC(2026, 11, 5, 23, 30)), "2026-12-06");
   assert.equal(todayNdjamena(Date.UTC(2026, 11, 5, 22, 59)), "2026-12-05");
+});
+
+test("quota proratisé à l'embauche et à la sortie en cours de mois", () => {
+  const none = new Set<string>();
+  // Sortie le 05/12/2026, 1 repos : 5 jours de contrat − 1 repos − 1 férié chômé (01/12)
+  const q = monthlyQuota(2026, 12, new Set(["2026-12-03"]), new Set(["2026-12-01"]), "2020-01-01", "2026-12-05");
+  assert.deepEqual([q.days, q.rest, q.holidays, q.quota], [5, 1, 1, 3]);
+  // Embauche le 20/12/2026 : 12 jours
+  assert.equal(monthlyQuota(2026, 12, none, none, "2026-12-20").quota, 12);
+});
+
+test("repos hebdomadaire : une semaine en congé n'est pas une infraction", () => {
+  const known = () => true;
+  const leave = new Set(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]);
+  const v = weeklyRestViolations(2027, 1, new Set(), known, undefined, undefined, leave);
+  assert.ok(!v.some((w) => w.start === "2027-01-04"));
+  assert.ok(v.some((w) => w.start === "2027-01-11"));
+});
+
+test("solde de congé : embauche un 31", () => {
+  assert.equal(indicativeLeaveBalance("2026-01-31", "2026-02-28", 0).acquired, 2);
+  assert.equal(indicativeLeaveBalance("2026-01-31", "2026-02-27", 0).acquired, 0);
+  assert.equal(indicativeLeaveBalance("2028-01-31", "2028-02-29", 0).acquired, 2);
+  assert.equal(indicativeLeaveBalance("2026-01-31", "2026-03-30", 0).acquired, 2);
+});
+
+test("motif disciplinaire masqué pour le chef d'équipe", () => {
+  assert.equal(visibleAbsenceType("SUSPENSION", false), "UNAVAILABLE");
+  assert.equal(visibleAbsenceType("UNJUSTIFIED", false), "UNAVAILABLE");
+  assert.equal(visibleAbsenceType("ANNUAL_LEAVE", false), "ANNUAL_LEAVE");
+  assert.equal(visibleAbsenceType("SUSPENSION", true), "SUSPENSION");
 });

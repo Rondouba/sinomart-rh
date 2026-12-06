@@ -21,7 +21,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t("requests.new")} description={t("requests.newHint")} />
       <Card><CardBody>
-        <RequestForm employees={list} defaultEmployee={sp.employee} today={todayNdjamena()} regularizationHours={settings.regularizationHours} admin={isAdmin(user.role)} />
+        <RequestForm employees={list} defaultEmployee={sp.employee} today={todayNdjamena()} regularizationHours={settings.regularizationHours} familyCap={settings.familyEventCapDays} admin={isAdmin(user.role)} />
       </CardBody></Card>
     </div>
   );

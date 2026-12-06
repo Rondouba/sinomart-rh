@@ -39,7 +39,8 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   // RG19 — solde indicatif sur l'année civile en cours.
   const yearStart = `${today.slice(0, 4)}-01-01`;
   const leave = indicativeLeaveBalance(e.hireDate > yearStart ? e.hireDate : yearStart, today, dossier.leaveTaken);
-  const tabs = TABS.filter((k) => admin || (k !== "warnings" && k !== "suspensions"));
+  // RG25 : les éléments disciplinaires (avertissements, mises à pied, absences non justifiées) restent réservés aux administrateurs.
+  const tabs = TABS.filter((k) => admin || (k !== "warnings" && k !== "suspensions" && k !== "unjustified"));
   const sp = await searchParams;
   const tab = (tabs as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "permissions";
 
@@ -92,19 +93,19 @@ export default async function EmployeePage({ params, searchParams }: { params: P
 
       <Card className="mt-6">
         <div className="px-3 pt-1">
-          <Tabs active={tab} items={tabs.map((k) => ({
+          <Tabs label={t("common.tabs")} active={tab} items={tabs.map((k) => ({
             key: k, label: t(`employees.tab.${k}`), href: `/employees/${e.id}?tab=${k}`,
             count: k === "permissions" ? dossier.requests.length : k === "unjustified" ? dossier.unjustified.length : k === "warnings" ? dossier.warnings.length : k === "suspensions" ? dossier.suspensions.length : undefined,
           }))} />
         </div>
         {tab === "permissions" && (dossier.requests.length === 0 ? <Empty icon={Inbox} title={t("requests.empty")} /> : (
           <Table>
-            <thead><tr><Th>N°</Th><Th>{t("common.type")}</Th><Th>{t("requests.period")}</Th><Th>{t("common.days")}</Th><Th>{t("common.status")}</Th><Th>{t("common.reason")}</Th></tr></thead>
+            <thead><tr><Th>{t("common.number")}</Th><Th>{t("common.type")}</Th><Th>{t("requests.period")}</Th><Th>{t("common.days")}</Th><Th>{t("common.status")}</Th><Th>{t("common.reason")}</Th></tr></thead>
             <tbody>{dossier.requests.map((r) => (
               <Tr key={r.id}>
                 <Td className="tabular text-muted"><Link href={`/requests?focus=${r.id}`} className="hover:text-primary">{r.number}</Link></Td>
                 <Td><Badge tone={absenceTone[r.type]}>{t(`absenceType.${r.type}`)}</Badge>{r.isRegularization && <Badge className="ms-1">{t("requests.regularization")}</Badge>}</Td>
-                <Td className="tabular whitespace-nowrap">{fmtDate(r.startDate)}{r.endDate !== r.startDate && ` → ${fmtDate(r.endDate)}`}{r.halfDay && " (½)"}</Td>
+                <Td className="tabular whitespace-nowrap">{fmtDate(r.startDate)}{r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`}{r.halfDay && " (½)"}</Td>
                 <Td className="tabular">{fmtNum(r.days)}</Td>
                 <Td><Badge tone={requestTone[r.status]}>{t(`requestStatus.${r.status}`)}</Badge></Td>
                 <Td className="max-w-xs truncate text-muted">{r.reason}{r.attachmentId && (admin || r.type !== "SICKNESS") && <a href={`/api/attachments/${r.attachmentId}`} className="ms-2 inline-flex items-center text-primary" target="_blank" rel="noopener" aria-label={t("requests.proof")}><Paperclip className="h-3.5 w-3.5" /></a>}</Td>
@@ -130,7 +131,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
               <tbody>{list.map((d) => (
                 <Tr key={d.id}>
                   <Td className="tabular">{fmtDate(d.factsDate)}</Td>
-                  {tab === "suspensions" && <Td className="tabular whitespace-nowrap">{fmtDate(d.startDate)} → {fmtDate(d.endDate)}{d.conservatory && <Badge tone="warning" className="ms-1">{t("discipline.conservatoryShort")}</Badge>}</Td>}
+                  {tab === "suspensions" && <Td className="tabular whitespace-nowrap">{fmtDate(d.startDate)} – {fmtDate(d.endDate)}{d.conservatory && <Badge tone="warning" className="ms-1">{t("discipline.conservatoryShort")}</Badge>}</Td>}
                   <Td>{d.ruleArticle ?? "—"}</Td>
                   <Td className="text-xs text-muted tabular">{t("discipline.interview")}: {fmtDate(d.interviewDate)}<br />{t("discipline.notified")}: {fmtDate(d.notificationDate)}</Td>
                   <Td className="max-w-sm text-muted">{d.reason}{d.attachmentId && <a href={`/api/attachments/${d.attachmentId}`} className="ms-2 inline-flex items-center text-primary" target="_blank" rel="noopener" aria-label={t("discipline.letter")}><Paperclip className="h-3.5 w-3.5" /></a>}</Td>

@@ -25,9 +25,9 @@ export function Empty({ icon: Icon, title, description, action }: { icon: Lucide
   );
 }
 
-export function Tabs({ items, active }: { items: { key: string; label: string; href: string; count?: number }[]; active: string }) {
+export function Tabs({ items, active, label }: { items: { key: string; label: string; href: string; count?: number }[]; active: string; label?: string }) {
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-border" aria-label="Tabs">
+    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-border" aria-label={label}>
       {items.map((it) => (
         <Link key={it.key} href={it.href} scroll={false} aria-current={it.key === active ? "page" : undefined}
           className={cn("whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium",
@@ -54,11 +54,11 @@ export function Stat({ label, value, hint, icon: Icon, tone = "primary", href }:
       {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
     </div>
   );
-  return href ? <Link href={href} prefetch className="block h-full rounded-lg">{inner}</Link> : inner;
+  return href ? <Link href={href} className="block h-full rounded-lg">{inner}</Link> : inner;
 }
 
 export function Avatar({ text, className }: { text: string; className?: string }) {
-  return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary", className)} aria-hidden>{text}</span>;
+  return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary-soft-fg", className)} aria-hidden>{text}</span>;
 }
 
 export function Alert({ tone = "info", title, children }: { tone?: "info" | "warning" | "danger" | "success"; title?: string; children?: React.ReactNode }) {

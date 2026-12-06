@@ -36,7 +36,7 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
       <PlanningNav teams={teams.map((x) => ({ id: x.id, label: `${x.name} · ${pos(x.positionCode, x.positionName)}` }))} teamId={teamId}
         monthLabel={`${t(`months.m${m}`)} ${y}`} prevHref={`/planning?team=${teamId}&month=${monthParam(prev.y, prev.m)}`}
         nextHref={`/planning?team=${teamId}&month=${monthParam(next.y, next.m)}`} month={monthParam(y, m)} />
-      <PlanningGrid key={`${teamId}-${y}-${m}-${data.schedule?.updatedAt?.toISOString() ?? "new"}`} data={JSON.parse(JSON.stringify(data))} admin={isAdmin(user.role)} />
+      <PlanningGrid key={`${teamId}-${y}-${m}-${data.schedule?.updatedAt?.toISOString() ?? "new"}-${data.rows.map((r) => r.id).join(".")}`} data={JSON.parse(JSON.stringify(data))} admin={isAdmin(user.role)} />
     </>
   );
 }

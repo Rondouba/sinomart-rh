@@ -27,11 +27,6 @@ export async function requireAdminPage() {
   if (!isAdmin(user.role)) redirect("/access-denied");
   return user;
 }
-export async function requireDGPage() {
-  const user = await requireUser();
-  if (!isDG(user.role)) redirect("/access-denied");
-  return user;
-}
 
 /** Pour les actions serveur : lève une erreur au lieu de rediriger. */
 export async function actor(roles?: Role[]): Promise<CurrentUser> {

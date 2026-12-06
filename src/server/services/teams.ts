@@ -1,4 +1,5 @@
 import "server-only";
+import { fmtDate } from "@/lib/utils";
 import { and, asc, count, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/server/db";
@@ -74,7 +75,7 @@ export async function setDeputy(user: CurrentUser, teamId: string, employeeId: s
       const [account] = await tx.select({ id: schema.users.id }).from(schema.users)
         .where(and(eq(schema.users.employeeId, employeeId), eq(schema.users.role, "CHEF_EQUIPE"), eq(schema.users.isActive, true)));
       if (!account) throw new AppError("errors.deputyNeedsAccount");
-      await notifyUsers(tx, [account.id], "deputyAssigned", { team: team.name, from, to }, "/planning");
+      await notifyUsers(tx, [account.id], "deputyAssigned", { team: team.name, from: fmtDate(from), to: fmtDate(to) }, "/planning");
     }
     await tx.update(schema.teams).set({ deputyId: employeeId, deputyFrom: employeeId ? from : null, deputyTo: employeeId ? to : null, updatedAt: new Date() })
       .where(eq(schema.teams.id, teamId));

@@ -10,7 +10,8 @@ import { Alert } from "@/components/ui/misc";
 const TYPES = ["PERSONAL", "FAMILY_EVENT", "SICKNESS", "ANNUAL_LEAVE"] as const;
 import { newRequest } from "@/server/controllers/requests";
 
-export function RequestForm({ employees, defaultEmployee, today, regularizationHours, admin }: {
+export function RequestForm({ employees, defaultEmployee, today, regularizationHours, familyCap, admin }: {
+  familyCap: number;
   employees: { id: string; label: string; self: boolean }[]; defaultEmployee?: string; today: string; regularizationHours: number; admin: boolean;
 }) {
   const t = useTranslations();
@@ -28,9 +29,9 @@ export function RequestForm({ employees, defaultEmployee, today, regularizationH
         </Select>
       </FormField>
       <FormField name="type" label={t("common.type")} required className="sm:col-span-2">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("common.type")}>
           {TYPES.map((k) => (
-            <label key={k} className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2.5 text-center text-sm font-medium ${type === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-surface-2"}`}>
+            <label key={k} className={`flex cursor-pointer items-center justify-center rounded-md border px-3 py-2.5 text-center text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${type === k ? "border-primary bg-primary-soft text-primary-soft-fg" : "border-border hover:bg-surface-2"}`}>
               <input type="radio" name="type" value={k} checked={type === k} onChange={() => setType(k)} className="sr-only" />{t(`absenceType.${k}`)}
             </label>
           ))}
@@ -52,7 +53,7 @@ export function RequestForm({ employees, defaultEmployee, today, regularizationH
         <Input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" capture="environment" required={proofRequired} className="py-1.5" />
       </FormField>
       {isRegularization && <div className="sm:col-span-2"><Alert tone="warning" title={t("requests.regularization")}>{admin ? t("requests.regularizationAdmin") : t("requests.regularizationHint", { h: regularizationHours })}</Alert></div>}
-      {type === "FAMILY_EVENT" && <div className="sm:col-span-2"><Alert tone="info">{t("requests.familyHint")}</Alert></div>}
+      {type === "FAMILY_EVENT" && <div className="sm:col-span-2"><Alert tone="info">{t("requests.familyHint", { cap: familyCap })}</Alert></div>}
       <div className="flex justify-end gap-2 sm:col-span-2">
         <LinkButton href="/requests" variant="secondary">{t("common.cancel")}</LinkButton>
         <SubmitButton><Send className="h-4 w-4 rtl:-scale-x-100" />{t("requests.send")}</SubmitButton>

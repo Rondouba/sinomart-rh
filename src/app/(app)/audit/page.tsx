@@ -25,7 +25,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   if (sp.q) where.push(ilike(schema.auditLogs.action, `%${sp.q.replace(/[%_\\]/g, "")}%`));
   if (sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from)) where.push(gte(schema.auditLogs.createdAt, new Date(`${sp.from}T00:00:00+01:00`)));
   if (sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to)) where.push(lte(schema.auditLogs.createdAt, new Date(`${sp.to}T23:59:59+01:00`)));
-  const rows = await db.select().from(schema.auditLogs).where(where.length ? and(...where) : undefined)
+  const al = schema.auditLogs;
+  // Les colonnes « avant / après » (JSON volumineux) ne sont pas affichées : elles ne sont pas lues.
+  const rows = await db.select({ id: al.id, createdAt: al.createdAt, actorName: al.actorName, action: al.action, entity: al.entity, entityId: al.entityId, employeeId: al.employeeId, ip: al.ip })
+    .from(schema.auditLogs).where(where.length ? and(...where) : undefined)
     .orderBy(desc(schema.auditLogs.id)).limit(PAGE + 1).offset((page - 1) * PAGE);
   const more = rows.length > PAGE;
   const qs = (p: number) => `/audit?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.from ? { from: sp.from } : {}), ...(sp.to ? { to: sp.to } : {}), page: String(p) })}`;

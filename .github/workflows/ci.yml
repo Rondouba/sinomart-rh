@@ -8,19 +8,31 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci
+      - name: Vulnérabilités des dépendances
+        run: npm audit --omit=dev --audit-level=high
       - name: Typage
         run: npm run lint
       - name: Règles de gestion
         run: npm test
       - name: Traductions (fr, en, ar, es)
         run: node scripts/check-i18n.mjs
+      - name: Compilation (sans base de données)
+        run: npm run build:app
+        env:
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:1/ci
+          NEXT_TELEMETRY_DISABLED: "1"

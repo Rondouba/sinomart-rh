@@ -5,7 +5,15 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import bcrypt from "bcryptjs";
 
-const url = process.env.DATABASE_URL;
+// Les déploiements de prévisualisation ne migrent pas la base, sauf demande explicite
+// (à activer avec une branche Neon par déploiement de prévisualisation).
+if (process.env.VERCEL_ENV === "preview" && process.env.ALLOW_PREVIEW_MIGRATE !== "true") {
+  console.log("[migrate] déploiement de prévisualisation : migration ignorée.");
+  process.exit(0);
+}
+
+// Connexion directe (hors PgBouncer) quand elle est fournie : verrous et DDL y sont fiables.
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.error("[migrate] DATABASE_URL absent : migration ignorée.");
   process.exit(process.env.VERCEL ? 1 : 0);
@@ -14,7 +22,18 @@ if (!url) {
 const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
 const log = (...a) => console.log("[migrate]", ...a);
 
+const LOCK_KEY = 727274;
+// Un verrou de session n'est fiable que sur une connexion directe : derrière le pooler
+// (mode transaction), le verrou et sa libération peuvent partir sur deux connexions différentes.
+const direct = Boolean(process.env.DATABASE_URL_UNPOOLED) || !/-pooler\./.test(url);
+let locked = false;
 try {
+  // Deux builds simultanés n'appliquent pas les mêmes migrations en parallèle.
+  if (direct) {
+    await sql`set lock_timeout = '120s'`;
+    await sql`select pg_advisory_lock(${LOCK_KEY})`;
+    locked = true;
+  }
   await migrate(drizzle(sql), { migrationsFolder: "./drizzle" });
   log("schéma à jour");
 
@@ -40,18 +59,23 @@ try {
   }
 
   // Jours fériés à date fixe (à compléter chaque année par l'administrateur, RG04)
-  const [{ n: nHol }] = await sql`select count(*)::int as n from holidays`;
-  if (nHol === 0) {
+  // L'année en cours et la suivante sont préremplies si elles n'ont encore aucun jour férié ;
+  // une année déjà saisie n'est jamais modifiée (l'administrateur peut avoir retiré une date).
+  {
     const y = new Date().getUTCFullYear();
     const fixed = [
       ["01-01", "Nouvel An"], ["03-08", "Journée internationale de la femme"], ["05-01", "Fête du Travail"],
       ["08-11", "Fête de l'Indépendance"], ["11-28", "Proclamation de la République"],
       ["12-01", "Fête de la Liberté et de la Démocratie"], ["12-25", "Noël"],
     ];
-    for (const yy of [y, y + 1]) for (const [md, name] of fixed) {
-      await sql`insert into holidays (date, name, is_off) values (${`${yy}-${md}`}, ${name}, true) on conflict do nothing`;
+    for (const yy of [y, y + 1]) {
+      const [{ n: nYear }] = await sql`select count(*)::int as n from holidays where extract(year from date) = ${yy}`;
+      if (nYear > 0) continue;
+      for (const [md, name] of fixed) {
+        await sql`insert into holidays (date, name, is_off) values (${`${yy}-${md}`}, ${name}, true) on conflict do nothing`;
+      }
+      log("jours fériés fixes créés pour", yy);
     }
-    log("jours fériés fixes créés");
   }
 
   // Premier compte Directeur général
@@ -69,15 +93,23 @@ try {
     }
   }
 
-  if (process.env.SEED_DEMO === "true") await seedDemo();
+  // Démonstration : jamais en production, sauf double accord explicite.
+  if (process.env.SEED_DEMO === "true") {
+    if (process.env.VERCEL_ENV === "production" && process.env.SEED_DEMO_IN_PRODUCTION !== "true") {
+      log("démonstration ignorée en production (SEED_DEMO_IN_PRODUCTION non défini)");
+    } else {
+      await sql.begin((tx) => seedDemo(tx));
+    }
+  }
 } catch (e) {
   console.error("[migrate] échec :", e);
   process.exitCode = 1;
 } finally {
+  if (locked) await sql`select pg_advisory_unlock(${LOCK_KEY})`.catch(() => {});
   await sql.end();
 }
 
-async function seedDemo() {
+async function seedDemo(sql) {
   const [{ n }] = await sql`select count(*)::int as n from employees`;
   if (n > 0) return log("démonstration : données existantes, rien à faire");
   const demoPwd = process.env.DEMO_PASSWORD || "";
@@ -118,14 +150,14 @@ async function seedDemo() {
       const email = `chef.${tname.toLowerCase().replace(/\s+/g, ".")}@demo.sinomart.td`;
       const hash = await bcrypt.hash(demoPwd, 12);
       await sql`insert into users (email, password_hash, role, employee_id, display_name, must_change_password)
-        select ${email}, ${hash}, 'CHEF_EQUIPE', id, first_name || ' ' || last_name, false from employees where id = ${leaderId}
+        select ${email}, ${hash}, 'CHEF_EQUIPE', id, first_name || ' ' || last_name, true from employees where id = ${leaderId}
         on conflict (email) do nothing`;
     }
   }
   if (demoPwd.length >= 12) {
     const hash = await bcrypt.hash(demoPwd, 12);
     await sql`insert into users (email, password_hash, role, display_name, must_change_password)
-      values ('rh@demo.sinomart.td', ${hash}, 'RESP_PERSONNEL', 'Responsable du personnel (démo)', false) on conflict (email) do nothing`;
+      values ('rh@demo.sinomart.td', ${hash}, 'RESP_PERSONNEL', 'Responsable du personnel (démo)', true) on conflict (email) do nothing`;
   }
   log("démonstration : 5 équipes et", k, "employés fictifs créés");
 }

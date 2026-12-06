@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema, type Tx } from "@/server/db";
-import { AppError, assertEmployeeAccess, getScope, isAdmin } from "@/server/auth/rbac";
+import { AppError, assertEmployeeAccess, getScope, isAdmin, isDG } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { AbsenceType } from "@/server/db/schema";
 import { audit } from "./audit";
@@ -29,6 +29,11 @@ async function computeDays(q: Tx | typeof db, employeeId: string, start: ISODate
   return countRequestDays(start, end, halfDay, rest.get(employeeId)!, off);
 }
 
+/** Verrou transactionnel par employé : deux demandes simultanées pour la même personne passent l'une après l'autre. */
+async function lockEmployee(tx: Tx, employeeId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${employeeId}))`);
+}
+
 /** RG18 — plafond annuel des permissions pour événement familial. */
 async function familyDaysUsed(q: Tx | typeof db, employeeId: string, year: number) {
   const [{ n }] = await q.select({ n: sql<string>`coalesce(sum(${schema.absences.amount}), 0)` }).from(schema.absences)
@@ -47,6 +52,7 @@ export async function createRequest(user: CurrentUser, input: NewRequest) {
   const today = todayNdjamena();
   if (input.endDate < input.startDate) throw new AppError("errors.invalidRange");
   if (diffDays(input.startDate, input.endDate) > 92) throw new AppError("errors.rangeTooLong");
+  if (diffDays(today, input.startDate) > 366) throw new AppError("errors.tooFarAhead");
   if (input.halfDay && input.startDate !== input.endDate) throw new AppError("errors.halfDaySingle");
   const isRegularization = input.startDate <= today;
   if (isRegularization && !admin && !regularizationAllowed(input.startDate, Date.now(), settings.regularizationHours)) {
@@ -56,6 +62,7 @@ export async function createRequest(user: CurrentUser, input: NewRequest) {
   if (NEEDS_PROOF.includes(input.type) && !hasFile) throw new AppError("errors.proofRequired");
 
   return db.transaction(async (tx) => {
+    await lockEmployee(tx, input.employeeId);
     const [emp] = await tx.select().from(schema.employees).where(eq(schema.employees.id, input.employeeId));
     if (!emp || emp.status === "LEFT") throw new AppError("errors.notFound");
     const count = await computeDays(tx, input.employeeId, input.startDate, input.endDate, input.halfDay);
@@ -95,6 +102,14 @@ export async function decideRequest(user: CurrentUser, id: string, approve: bool
   if (!isAdmin(user.role)) throw new AppError("errors.forbidden");
   if (!approve && !comment) throw new AppError("errors.reasonRequired");
   await db.transaction(async (tx) => {
+    const [target] = await tx.select({ employeeId: schema.requests.employeeId, requestedBy: schema.requests.requestedBy })
+      .from(schema.requests).where(eq(schema.requests.id, id));
+    if (!target) throw new AppError("errors.notFound");
+    // Séparation des tâches : un responsable ne statue pas sur une demande qui le concerne.
+    if (!isDG(user.role) && (target.requestedBy === user.id || (user.employeeId && target.employeeId === user.employeeId))) {
+      throw new AppError("errors.ownRequest");
+    }
+    await lockEmployee(tx, target.employeeId);
     const [row] = await tx.update(schema.requests).set({
       status: approve ? "APPROVED" : "REJECTED", decidedBy: user.id, decidedAt: new Date(), decisionComment: comment, updatedAt: new Date(),
     }).where(and(eq(schema.requests.id, id), eq(schema.requests.status, "PENDING"))).returning();
@@ -103,12 +118,21 @@ export async function decideRequest(user: CurrentUser, id: string, approve: bool
       throw new AppError(cur ? "errors.alreadyDecided" : "errors.notFound");
     }
     if (approve) {
+      const [emp] = await tx.select({ status: schema.employees.status }).from(schema.employees).where(eq(schema.employees.id, row.employeeId));
+      if (!emp || emp.status === "LEFT") throw new AppError("errors.employeeLeft");
       const count = await computeDays(tx, row.employeeId, row.startDate, row.endDate, row.halfDay);
       if (count.total === 0) throw new AppError("errors.noWorkingDays");
       const dates = count.perDate.map((p) => p.date);
       const [clash] = await tx.select({ d: schema.absences.date }).from(schema.absences)
         .where(and(eq(schema.absences.employeeId, row.employeeId), inArray(schema.absences.date, dates))).limit(1);
       if (clash) throw new AppError("errors.overlap");
+      if (row.type === "FAMILY_EVENT") {
+        const settings = await getSettings();
+        for (const yr of [...new Set(dates.map((d) => Number(d.slice(0, 4))))]) {
+          const thisYear = count.perDate.filter((p) => p.date.startsWith(String(yr))).reduce((s, p) => s + p.amount, 0);
+          if ((await familyDaysUsed(tx, row.employeeId, yr)) + thisYear > settings.familyEventCapDays) throw new AppError("errors.familyCapExceeded");
+        }
+      }
       await tx.insert(schema.absences).values(count.perDate.map((p) => ({
         employeeId: row.employeeId, date: p.date, type: row.type, amount: String(p.amount), requestId: row.id, createdBy: user.id,
       })));
@@ -175,19 +199,44 @@ export async function listRequests(user: CurrentUser, f: { status?: string; empl
     .limit(f.limit ?? 300);
 }
 
-/** Solde du mois et compteurs utiles à la décision (F701). */
+/** Solde du mois en cours d'un employé (fiche employé). */
 export async function employeeMonthBalance(employeeId: string, y: number, m: number) {
-  const { monthlyQuota, iso, daysInMonth } = await import("./rules");
-  const first = iso(y, m, 1), last = iso(y, m, daysInMonth(y, m));
-  const [rest, off, abs] = await Promise.all([
-    restDaysFor(db, [employeeId], first, last), holidaysOffBetween(db, first, last),
-    db.select({ amount: schema.absences.amount }).from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), gte(schema.absences.date, first), lte(schema.absences.date, last))),
-  ]);
-  const q = monthlyQuota(y, m, rest.get(employeeId)!, off);
-  const absent = abs.reduce((s, a) => s + Number(a.amount), 0);
-  return { quota: q.quota, rest: q.rest, absent, balance: q.quota - absent };
+  const d = `${y}-${String(m).padStart(2, "0")}-01`;
+  const [b] = await monthBalances([{ employeeId, startDate: d, endDate: d, halfDay: false }]);
+  return { quota: b.quota, rest: b.rest, absent: b.absent, balance: b.balance };
 }
 
-export const pendingCount = async () =>
-  (await db.select({ n: sql<number>`count(*)::int` }).from(schema.requests).where(eq(schema.requests.status, "PENDING")))[0].n;
+/**
+ * Soldes du mois de début de chaque demande, utiles à la décision (F701).
+ * Toutes les demandes sont traitées en 4 requêtes, quel que soit leur nombre.
+ * `after` retire du solde les seuls jours de la demande qui tombent dans ce mois.
+ */
+export async function monthBalances(items: { employeeId: string; startDate: ISODate; endDate: ISODate; halfDay: boolean }[]) {
+  if (!items.length) return [];
+  const { monthlyQuota, iso, daysInMonth, countRequestDays } = await import("./rules");
+  const spans = items.map((it) => {
+    const y = Number(it.startDate.slice(0, 4)), m = Number(it.startDate.slice(5, 7));
+    return { y, m, first: iso(y, m, 1), last: iso(y, m, daysInMonth(y, m)) };
+  });
+  const from = spans.reduce((a, s) => (s.first < a ? s.first : a), spans[0].first);
+  const to = spans.reduce((a, s) => (s.last > a ? s.last : a), spans[0].last);
+  const ids = [...new Set(items.map((i) => i.employeeId))];
+  const [rest, off, abs, emps] = await Promise.all([
+    restDaysFor(db, ids, from, to), holidaysOffBetween(db, from, to),
+    db.select({ employeeId: schema.absences.employeeId, date: schema.absences.date, amount: schema.absences.amount }).from(schema.absences)
+      .where(and(inArray(schema.absences.employeeId, ids), gte(schema.absences.date, from), lte(schema.absences.date, to))),
+    db.select({ id: schema.employees.id, hireDate: schema.employees.hireDate, exitDate: schema.employees.exitDate }).from(schema.employees)
+      .where(inArray(schema.employees.id, ids)),
+  ]);
+  return items.map((it, k) => {
+    const sp = spans[k];
+    const e = emps.find((x) => x.id === it.employeeId);
+    const r = rest.get(it.employeeId) ?? new Set<ISODate>();
+    const q = monthlyQuota(sp.y, sp.m, r, off, e?.hireDate, e?.exitDate);
+    const absent = abs.filter((a) => a.employeeId === it.employeeId && a.date >= sp.first && a.date <= sp.last).reduce((s, a) => s + Number(a.amount), 0);
+    const inMonth = countRequestDays(it.startDate, it.endDate < sp.last ? it.endDate : sp.last, it.halfDay, r, off).total;
+    return { quota: q.quota, rest: q.rest, absent, balance: q.quota - absent, after: q.quota - absent - inMonth };
+  });
+}
+
 void ne;

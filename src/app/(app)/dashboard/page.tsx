@@ -70,7 +70,7 @@ export default async function DashboardPage() {
                       <span className="tabular text-muted">{t("dashboard.expectedOf", { expected: p.expected, total: p.total })}</span>
                     </div>
                   </div>
-                  <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={pos(p.code, p.name)}>
                     <div className={`h-full rounded-full ${p.below ? "bg-danger" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                   </div>
                   <p className="mt-2 text-xs text-muted tabular">{t("dashboard.restAbsent", { rest: p.rest, absent: p.absent })}</p>

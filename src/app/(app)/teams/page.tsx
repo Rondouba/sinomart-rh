@@ -44,7 +44,7 @@ export default async function TeamsPage() {
                   <Td>{pos(tm.positionCode, tm.positionName)}</Td>
                   <Td>{tm.leaderName ?? <span className="text-warning">{t("teams.noLeader")}</span>}</Td>
                   <Td className="tabular">{tm.members}</Td>
-                  <Td>{tm.deputyName ? <span className="text-sm">{tm.deputyName}<span className="block text-xs text-muted tabular">{fmtDate(tm.deputyFrom)} → {fmtDate(tm.deputyTo)}{deputyActive && <Badge tone="info" className="ms-1">{t("teams.active")}</Badge>}</span></span> : <span className="text-muted">—</span>}</Td>
+                  <Td>{tm.deputyName ? <span className="text-sm">{tm.deputyName}<span className="block text-xs text-muted tabular">{fmtDate(tm.deputyFrom)} – {fmtDate(tm.deputyTo)}{deputyActive && <Badge tone="info" className="ms-1">{t("teams.active")}</Badge>}</span></span> : <span className="text-muted">—</span>}</Td>
                   <Td className="text-end">
                     <TeamRowActions team={{ id: tm.id, name: tm.name, isActive: tm.isActive, leaderId: tm.leaderId, deputyId: tm.deputyId, deputyFrom: tm.deputyFrom, deputyTo: tm.deputyTo, members: tm.members }}
                       members={members.filter((m) => m.teamId === tm.id)} candidates={candidates.filter((c) => c.id !== tm.leaderId)} today={today} />

@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/server/auth/session";
 export async function markNotificationsRead(id?: string) {
   const user = await getCurrentUser();
   if (!user) return;
+  if (id !== undefined && !/^[0-9a-f-]{36}$/i.test(id)) return;
   const where = id
     ? and(eq(schema.notifications.userId, user.id), eq(schema.notifications.id, id))
     : and(eq(schema.notifications.userId, user.id), isNull(schema.notifications.readAt));

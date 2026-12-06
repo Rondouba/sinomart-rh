@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, Check, Paperclip, X } from "lucide-react";
 import { requireAdminPage } from "@/server/auth/rbac";
-import { employeeMonthBalance, listRequests } from "@/server/services/requests";
+import { listRequests, monthBalances } from "@/server/services/requests";
 import { Card } from "@/components/ui/card";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ export default async function ApprovalsPage() {
   const user = await requireAdminPage();
   const t = await getTranslations();
   const rows = await listRequests(user, { status: "PENDING" });
-  const balances = await Promise.all(rows.map((r) => employeeMonthBalance(r.employeeId, Number(r.startDate.slice(0, 4)), Number(r.startDate.slice(5, 7)))));
+  const balances = await monthBalances(rows);
   return (
     <>
       <PageHeader title={t("nav.approvals")} description={t("approvals.subtitle", { n: rows.length })} />
@@ -38,13 +38,13 @@ export default async function ApprovalsPage() {
                   <Badge tone={absenceTone[r.type]}>{t(`absenceType.${r.type}`)}</Badge>
                   {r.isRegularization && <Badge tone="warning">{t("requests.regularization")}</Badge>}
                 </div>
-                <p className="tabular"><span className="font-medium">{fmtDate(r.startDate)}{r.endDate !== r.startDate && ` → ${fmtDate(r.endDate)}`}{r.halfDay && " (½)"}</span> · {t("approvals.days", { n: fmtNum(r.days) })}</p>
+                <p className="tabular"><span className="font-medium">{fmtDate(r.startDate)}{r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`}{r.halfDay && " (½)"}</span> · {t("approvals.days", { n: fmtNum(r.days) })}</p>
                 <p className="text-muted">{r.reason}</p>
                 {r.attachmentId && <a href={`/api/attachments/${r.attachmentId}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-primary hover:underline"><Paperclip className="h-4 w-4" />{t("requests.viewProof")}</a>}
                 <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-2 p-3 text-center text-xs">
                   <div><p className="text-muted">{t("counters.quota")}</p><p className="mt-0.5 text-base font-semibold tabular">{balances[i].quota}</p></div>
                   <div><p className="text-muted">{t("counters.absent")}</p><p className="mt-0.5 text-base font-semibold tabular">{fmtNum(balances[i].absent)}</p></div>
-                  <div><p className="text-muted">{t("approvals.after")}</p><p className="mt-0.5 text-base font-semibold tabular">{fmtNum(balances[i].balance - Number(r.days))}</p></div>
+                  <div><p className="text-muted">{t("approvals.after")}</p><p className="mt-0.5 text-base font-semibold tabular">{fmtNum(balances[i].after)}</p></div>
                 </div>
                 <p className="text-xs text-muted">{t("requests.by", { name: r.requesterName })} · <span className="tabular">{fmtDateTime(r.createdAt)}</span></p>
               </div>

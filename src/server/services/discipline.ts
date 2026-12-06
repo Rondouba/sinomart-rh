@@ -1,4 +1,5 @@
 import "server-only";
+import { fmtDate } from "@/lib/utils";
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { AppError, isAdmin } from "@/server/auth/rbac";
@@ -81,7 +82,7 @@ export async function addDisciplinary(user: CurrentUser, input: DisciplinaryInpu
       }
       // RG25 — le chef est informé de l'indisponibilité, sans le motif.
       if (emp.teamId) await notifyUsers(tx, await teamLeaderUserIds(tx, emp.teamId), "employeeUnavailable",
-        { name: `${emp.firstName} ${emp.lastName}`, from: input.startDate!, to: input.endDate! }, "/planning");
+        { name: `${emp.firstName} ${emp.lastName}`, from: fmtDate(input.startDate!), to: fmtDate(input.endDate!) }, "/planning");
     }
     await audit(tx, user, { action: `disciplinary.${input.kind.toLowerCase()}`, entity: "disciplinary", entityId: row.id, employeeId: emp.id,
       after: { ...row, warnings } });
@@ -97,8 +98,8 @@ export async function employeeDossier(employeeId: string, admin: boolean) {
     db.select().from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), eq(schema.absences.type, "UNJUSTIFIED"))).orderBy(desc(schema.absences.date)).limit(200),
     admin ? db.select().from(schema.disciplinary).where(eq(schema.disciplinary.employeeId, employeeId)).orderBy(desc(schema.disciplinary.factsDate)) : Promise.resolve([]),
     db.select().from(schema.restDays).where(and(eq(schema.restDays.employeeId, employeeId), gte(schema.restDays.date, addDays(today, -62)), lte(schema.restDays.date, addDays(today, 62)))).orderBy(desc(schema.restDays.date)),
-    db.select({ n: sql<string>`coalesce(sum(${schema.absences.amount}),0)` }).from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), eq(schema.absences.type, "ANNUAL_LEAVE"), gte(schema.absences.date, `${year}-01-01`))),
-    db.select({ n: sql<string>`coalesce(sum(${schema.absences.amount}),0)` }).from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), eq(schema.absences.type, "FAMILY_EVENT"), gte(schema.absences.date, `${year}-01-01`))),
+    db.select({ n: sql<string>`coalesce(sum(${schema.absences.amount}),0)` }).from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), eq(schema.absences.type, "ANNUAL_LEAVE"), gte(schema.absences.date, `${year}-01-01`), lte(schema.absences.date, `${year}-12-31`))),
+    db.select({ n: sql<string>`coalesce(sum(${schema.absences.amount}),0)` }).from(schema.absences).where(and(eq(schema.absences.employeeId, employeeId), eq(schema.absences.type, "FAMILY_EVENT"), gte(schema.absences.date, `${year}-01-01`), lte(schema.absences.date, `${year}-12-31`))),
   ]);
   return {
     requests, unjustified, restUpcoming: restUpcoming.map((r) => r.date),

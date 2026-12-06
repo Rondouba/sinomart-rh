@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { cn } from "@/lib/utils";
 import lockupLight from "@/assets/brand/lockup-light.png";
 import lockupDark from "@/assets/brand/lockup-dark.png";
@@ -12,20 +12,24 @@ import fullDark from "@/assets/brand/full-dark.png";
  * sont rendues et la classe `dark` choisit celle qui s'affiche : aucun clignotement
  * au chargement, puisque le thème est appliqué avant le premier rendu.
  */
-export function Brand({ variant = "lockup", className, priority, onDark }: {
-  variant?: "lockup" | "mark" | "full"; className?: string; priority?: boolean;
+export function Brand({ variant = "lockup", className, onDark }: {
+  variant?: "lockup" | "mark" | "full"; className?: string;
   /** Fond toujours sombre (panneau marine) : variante blanche quel que soit le thème. */
   onDark?: boolean;
 }) {
   const [light, dark] = variant === "mark" ? [markLight, markDark] : variant === "full" ? [fullLight, fullDark] : [lockupLight, lockupDark];
   const size = variant === "mark" ? "h-8 w-auto" : variant === "full" ? "h-auto w-56" : "h-9 w-auto";
+  // Dimensions d'affichage réelles : le navigateur ne télécharge que la taille utile (pas l'original de 700 px).
+  const dims = (img: StaticImageData) => variant === "full"
+    ? { width: 224, height: Math.round((224 * img.height) / img.width) }
+    : { height: variant === "mark" ? 32 : 36, width: Math.round(((variant === "mark" ? 32 : 36) * img.width) / img.height) };
   if (onDark) {
-    return <span className={cn("inline-flex items-center", className)}><Image src={dark} alt="Sinomart RH" priority={priority} className={size} /></span>;
+    return <span className={cn("inline-flex items-center", className)}><Image src={dark} alt="Sinomart RH" {...dims(dark)} fetchPriority="high" className={size} /></span>;
   }
   return (
     <span className={cn("inline-flex items-center", className)}>
-      <Image src={light} alt="Sinomart RH" priority={priority} className={cn(size, "dark:hidden")} />
-      <Image src={dark} alt="Sinomart RH" priority={priority} className={cn(size, "hidden dark:block")} />
+      <Image src={light} alt="Sinomart RH" {...dims(light)} className={cn(size, "dark:hidden")} />
+      <Image src={dark} alt="Sinomart RH" {...dims(dark)} className={cn(size, "hidden dark:block")} />
     </span>
   );
 }

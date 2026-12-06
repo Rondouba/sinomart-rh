@@ -4,7 +4,7 @@ import { db, schema } from "@/server/db";
 import { getScope, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import { getSettings } from "./settings";
-import { shiftMonth, todayNdjamena } from "./rules";
+import { shiftMonth, todayNdjamena, visibleAbsenceType } from "./rules";
 
 export async function dashboardData(user: CurrentUser) {
   const today = todayNdjamena();
@@ -33,7 +33,7 @@ export async function dashboardData(user: CurrentUser) {
     const expected = list.length - rest - absent;
     return { id: p.id, code: p.code, name: p.name, minStaff: p.minStaff, total: list.length, rest, absent, expected, below: p.minStaff > 0 && expected < p.minStaff && !holiday[0]?.isOff };
   }).filter((p) => p.total > 0 || admin);
-  const absentList = absToday.map((a) => ({ ...emps.find((e) => e.id === a.employeeId)!, type: a.type, amount: Number(a.amount) }))
+  const absentList = absToday.map((a) => ({ ...emps.find((e) => e.id === a.employeeId)!, type: visibleAbsenceType(a.type, admin), amount: Number(a.amount) }))
     .sort((a, b) => a.lastName.localeCompare(b.lastName));
 
   const reqWhere = scope.all ? eq(schema.requests.status, "PENDING")
@@ -55,13 +55,15 @@ export async function dashboardData(user: CurrentUser) {
     const day = Number(today.slice(8, 10));
     if (day >= 20) {
       const next = shiftMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1);
-      const teams = await db.select({ id: schema.teams.id }).from(schema.teams).where(eq(schema.teams.isActive, true));
-      const validated = await db.select({ teamId: schema.schedules.teamId }).from(schema.schedules)
-        .where(and(eq(schema.schedules.year, next.y), eq(schema.schedules.month, next.m), eq(schema.schedules.status, "VALIDATED")));
+      // Trois comptages indépendants : lancés ensemble plutôt qu'à la suite.
+      const [teams, validated, submitted] = await Promise.all([
+        db.select({ id: schema.teams.id }).from(schema.teams).where(eq(schema.teams.isActive, true)),
+        db.select({ teamId: schema.schedules.teamId }).from(schema.schedules)
+          .where(and(eq(schema.schedules.year, next.y), eq(schema.schedules.month, next.m), eq(schema.schedules.status, "VALIDATED"))),
+        db.select({ n: count() }).from(schema.schedules).where(eq(schema.schedules.status, "SUBMITTED")),
+      ]);
       const missing = teams.length - validated.length;
       if (missing > 0) alerts.push({ kind: "nextMonthNotValidated", params: { n: missing }, href: "/planning" });
-      const submitted = await db.select({ n: count() }).from(schema.schedules)
-        .where(and(eq(schema.schedules.status, "SUBMITTED")));
       if (submitted[0].n) alerts.push({ kind: "schedulesToValidate", params: { n: submitted[0].n }, href: "/planning" });
     }
   }

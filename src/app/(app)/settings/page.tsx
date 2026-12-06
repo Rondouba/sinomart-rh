@@ -33,13 +33,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title={t("nav.settings")} description={t("settings.subtitle")} />
       <Card>
-        <div className="px-3 pt-1"><Tabs active={tab} items={TABS.map((k) => ({ key: k, label: t(`settings.tab.${k}`), href: `/settings?tab=${k}`, count: k === "resets" ? resets.length : undefined }))} /></div>
+        <div className="px-3 pt-1"><Tabs label={t("common.tabs")} active={tab} items={TABS.map((k) => ({ key: k, label: t(`settings.tab.${k}`), href: `/settings?tab=${k}`, count: k === "resets" ? resets.length : undefined }))} /></div>
         {tab === "accounts" && await Accounts(user.id, dg)}
         {tab === "resets" && (resets.length === 0 ? <Empty icon={KeyRound} title={t("settings.noResets")} /> : (
           <Table><thead><tr><Th>{t("common.user")}</Th><Th>{t("settings.email")}</Th><Th>{t("common.date")}</Th><Th /></tr></thead>
             <tbody>{resets.map((r) => (
               <Tr key={r.id}><Td className="font-medium">{r.displayName ?? "—"}</Td><Td className="text-muted">{r.email}</Td><Td className="tabular text-muted">{fmtDateTime(r.createdAt)}</Td>
-                <Td className="text-end">{r.userId && (dg || r.role !== "DIRECTEUR_GENERAL") && <ResetPasswordButton id={r.userId} name={r.displayName ?? r.email} />}</Td></Tr>
+                <Td className="text-end">{r.userId && (dg || r.role === "CHEF_EQUIPE") && <ResetPasswordButton id={r.userId} name={r.displayName ?? r.email} />}</Td></Tr>
             ))}</tbody></Table>
         ))}
         {tab === "holidays" && await Holidays()}
@@ -67,7 +67,7 @@ async function Accounts(selfId: string, dg: boolean) {
       <Table>
         <thead><tr><Th>{t("common.user")}</Th><Th>{t("common.role")}</Th><Th>{t("common.team")}</Th><Th>{t("settings.lastLogin")}</Th><Th>{t("common.status")}</Th><Th /></tr></thead>
         <tbody>{users.map((u) => {
-          const manageable = u.id !== selfId && (dg || u.role !== "DIRECTEUR_GENERAL");
+          const manageable = u.id !== selfId && (dg || u.role === "CHEF_EQUIPE");
           return (
             <Tr key={u.id}>
               <Td><span className="font-medium">{u.displayName}</span><span className="block text-xs text-muted">{u.email}</span></Td>

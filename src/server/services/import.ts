@@ -1,6 +1,6 @@
 import "server-only";
 import { readSheet } from "read-excel-file/node";
-import { buildXlsx } from "@/server/lib/xlsx";
+import { buildXlsx, zipWithinLimits } from "@/server/lib/xlsx";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { AppError } from "@/server/auth/rbac";
@@ -41,6 +41,7 @@ export async function importEmployees(user: CurrentUser, file: File) {
   const buf = Buffer.from(await file.arrayBuffer());
   let rows: string[][];
   if (buf.subarray(0, 2).toString("latin1") === "PK") {
+    if (!zipWithinLimits(buf)) throw new AppError("errors.fileTooLarge");
     let data: unknown[][];
     try { data = await readSheet(buf); } catch { throw new AppError("errors.importEmpty"); }
     rows = data.map((r) => r.map(cellText)).filter((r) => r.some((x) => x));

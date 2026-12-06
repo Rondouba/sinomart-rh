@@ -11,12 +11,18 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const user = await getCurrentUser();
   if (!user || user.mustChangePassword) return new NextResponse(null, { status: 401 });
   if (!/^[0-9a-f-]{36}$/.test(id)) return new NextResponse(null, { status: 404 });
-  const [a] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, id));
+  // Métadonnées d'abord : le contenu (jusqu'à 2 Mo) n'est lu qu'une fois l'accès vérifié.
+  const att = schema.attachments;
+  const [a] = await db.select({ id: att.id, employeeId: att.employeeId, confidential: att.confidential, mime: att.mime, filename: att.filename })
+    .from(att).where(eq(att.id, id));
   if (!a) return new NextResponse(null, { status: 404 });
   const allowed = a.confidential ? isAdmin(user.role) : await canAccessEmployee(user, a.employeeId);
   if (!allowed) return new NextResponse(null, { status: 404 });
-  await audit(db, user, { action: "attachment.view", entity: "attachment", entityId: a.id, employeeId: a.employeeId });
-  return new NextResponse(new Uint8Array(a.data), {
+  const [[{ data }]] = await Promise.all([
+    db.select({ data: att.data }).from(att).where(eq(att.id, id)),
+    audit(db, user, { action: "attachment.view", entity: "attachment", entityId: a.id, employeeId: a.employeeId }),
+  ]);
+  return new NextResponse(new Uint8Array(data), {
     headers: {
       "Content-Type": a.mime,
       "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(a.filename)}`,

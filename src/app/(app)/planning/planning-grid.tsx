@@ -17,7 +17,7 @@ import { copyPrevious, returnPlanning, saveRest, submitPlanning, validatePlannin
 
 type Row = {
   id: string; firstName: string; lastName: string; matricule: string; role: string; hireDate: string; exitDate: string | null;
-  rest: string[]; absences: { date: string; type: string; amount: number }[]; quota: number; restCount: number; absent: number; balance: number;
+  rest: string[]; absences: { date: string; type: string; amount: number; fromRequest: boolean }[]; quota: number; restCount: number; absent: number; balance: number;
   violations: { start: string; end: string }[]; restMismatch: boolean;
 };
 type Data = {
@@ -27,9 +27,9 @@ type Data = {
   restTarget: number; weekdayOf: Record<string, number>;
 };
 
-const ABS_LETTER: Record<string, string> = { PERSONAL: "P", FAMILY_EVENT: "F", SICKNESS: "M", ANNUAL_LEAVE: "C", UNJUSTIFIED: "A", SUSPENSION: "S" };
+const ABS_LETTER: Record<string, string> = { PERSONAL: "P", FAMILY_EVENT: "F", SICKNESS: "M", ANNUAL_LEAVE: "C", UNJUSTIFIED: "A", SUSPENSION: "S", UNAVAILABLE: "I" };
 const toneBg: Record<string, string> = {
-  primary: "bg-primary-soft text-primary", info: "bg-info-soft text-info", warning: "bg-warning-soft text-warning",
+  primary: "bg-primary-soft text-primary-soft-fg", info: "bg-info-soft text-info", warning: "bg-warning-soft text-warning",
   success: "bg-success-soft text-success", danger: "bg-danger-soft text-danger", neutral: "bg-surface-2 text-muted",
 };
 
@@ -38,8 +38,9 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
   const initial = useMemo(() => Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])), [data.rows]);
   const [rest, setRest] = useState<Record<string, Set<string>>>(() => Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])));
   const holiday = useMemo(() => new Map(data.holidays.map((h) => [h.date, h])), [data.holidays]);
+  const restOf = (id: string) => rest[id] ?? initial[id] ?? new Set<string>();
   const dirty = data.rows.some((r) => {
-    const a = initial[r.id], b = rest[r.id];
+    const a = initial[r.id], b = restOf(r.id);
     return a.size !== b.size || [...a].some((d) => !b.has(d));
   });
   const status = data.schedule?.status ?? null;
@@ -48,11 +49,12 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
 
   // Contrôle immédiat du repos hebdomadaire sur les semaines entières du mois ; les semaines à cheval sont contrôlées par le serveur.
   const liveViolations = (row: Row) => {
-    const set = rest[row.id];
+    const set = restOf(row.id);
+    const fullAbs = new Set(row.absences.filter((a) => a.amount >= 1).map((a) => a.date));
     const server = row.violations.filter((v) => !fullWeeks.some((w) => w.start === v.start));
     const local = fullWeeks.filter((w) => {
       const days = eachDay(w.start, w.end).filter((d) => d >= row.hireDate && (!row.exitDate || d <= row.exitDate));
-      return days.length === 7 && !days.some((d) => set.has(d));
+      return days.length === 7 && !days.some((d) => set.has(d) || fullAbs.has(d));
     });
     return [...server, ...local];
   };
@@ -61,14 +63,15 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
   const toggle = (row: Row, d: string) => {
     if (!data.canEdit) return;
     if (!admin && d < data.today) return;
-    if (row.absences.some((a) => a.date === d)) return;
+    if (row.absences.some((a) => a.date === d && !a.fromRequest)) return;
     setRest((prev) => {
-      const next = { ...prev, [row.id]: new Set(prev[row.id]) };
+      const next = { ...prev, [row.id]: new Set(prev[row.id] ?? initial[row.id]) };
       if (next[row.id].has(d)) next[row.id].delete(d); else next[row.id].add(d);
       return next;
     });
   };
-  const payload = JSON.stringify(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, [...v].sort()])));
+  // Seuls les membres actuels de l'équipe sont envoyés (la liste peut avoir changé depuis l'ouverture).
+  const payload = JSON.stringify(Object.fromEntries(data.rows.map((r) => [r.id, [...restOf(r.id)].sort()])));
   const refFields = (<>
     <input type="hidden" name="teamId" value={data.team.id} /><input type="hidden" name="year" value={data.y} /><input type="hidden" name="month" value={data.m} />
   </>);
@@ -80,7 +83,7 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
         <Badge tone={status ? scheduleTone[status] : "neutral"}>{t(`scheduleStatus.${status ?? "NONE"}`)}</Badge>
         {data.schedule?.comment && status === "RETURNED" && <span className="text-sm text-warning">{data.schedule.comment}</span>}
         <div className="ms-auto flex flex-wrap items-center gap-2 no-print">
-          {data.canEdit && dirty && <Button variant="ghost" size="sm" onClick={() => setRest(Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])))}><Undo2 className="h-4 w-4" />{t("planning.undo")}</Button>}
+          {data.canEdit && dirty && <Button variant="ghost" size="sm" onClick={() => setRest(Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])))}><Undo2 className="h-4 w-4 rtl:-scale-x-100" />{t("planning.undo")}</Button>}
           {data.canEdit && !dirty && data.rows.every((r) => r.rest.length === 0) && (
             <ActionForm action={copyPrevious}>{refFields}<SubmitButton variant="secondary" size="sm"><Copy className="h-4 w-4" />{t("planning.copyPrevious")}</SubmitButton></ActionForm>
           )}
@@ -129,7 +132,7 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
             {data.rows.map((r) => {
               const viol = liveViolations(r);
               const inViol = (d: string) => viol.some((w) => d >= w.start && d <= w.end);
-              const set = rest[r.id];
+              const set = restOf(r.id);
               return (
                 <tr key={r.id}>
                   <td className="sticky start-0 z-10 border-b border-border bg-surface px-3 py-1.5">
@@ -137,22 +140,32 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
                     <span className="text-[11px] text-muted">{r.role === "LEADER" ? t("employeeRole.LEADER") : r.matricule}</span>
                   </td>
                   {data.days.map((d) => {
-                    const abs = r.absences.find((a) => a.date === d);
                     const isRest = set.has(d);
+                    // Un jour de demande accordée peut devenir un repos : le repos l'emporte alors à l'affichage.
+                    const absRaw = r.absences.find((a) => a.date === d);
+                    const abs = absRaw && !(absRaw.fromRequest && isRest) ? absRaw : undefined;
                     const out = d < r.hireDate || (r.exitDate !== null && d > r.exitDate);
-                    const editable = data.canEdit && !abs && !out && (admin || d >= data.today);
+                    const editable = data.canEdit && (!absRaw || absRaw.fromRequest) && !out && (admin || d >= data.today);
                     const h = holiday.get(d);
                     return (
                       <td key={d} className={cn("border-b border-border p-0.5 text-center", inViol(d) && "bg-danger-soft")}>
                         {out ? <span className="block h-7 rounded bg-surface-2/60" /> : abs ? (
-                          <span title={t(`absenceType.${abs.type}`)} className={cn("grid h-7 place-items-center rounded text-[11px] font-semibold", toneBg[absenceTone[abs.type]])}>
-                            {ABS_LETTER[abs.type]}{abs.amount < 1 ? "½" : ""}
-                          </span>
+                          editable ? (
+                            <button type="button" onClick={() => toggle(r, d)} aria-pressed={false} title={`${t(`absenceType.${abs.type}`)} · ${t("planning.restOnLeaveHint")}`}
+                              aria-label={`${r.firstName} ${r.lastName} ${fmtDate(d)} ${t(`absenceType.${abs.type}`)}`}
+                              className={cn("grid h-7 w-full place-items-center rounded text-[11px] font-semibold cursor-pointer", toneBg[absenceTone[abs.type]])}>
+                              {ABS_LETTER[abs.type]}{abs.amount < 1 ? "½" : ""}
+                            </button>
+                          ) : (
+                            <span title={t(`absenceType.${abs.type}`)} className={cn("grid h-7 place-items-center rounded text-[11px] font-semibold", toneBg[absenceTone[abs.type]])}>
+                              {ABS_LETTER[abs.type]}{abs.amount < 1 ? "½" : ""}
+                            </span>
+                          )
                         ) : (
                           <button type="button" disabled={!editable} onClick={() => toggle(r, d)} aria-pressed={isRest}
                             aria-label={`${r.firstName} ${r.lastName} ${fmtDate(d)} ${isRest ? t("planning.rest") : t("planning.work")}`}
                             className={cn("grid h-7 w-[22px] place-items-center rounded text-[11px]",
-                              isRest ? "bg-primary text-primary-fg font-semibold" : h?.isOff ? "bg-info-soft/70" : "hover:bg-surface-2",
+                              isRest ? "bg-primary-solid text-primary-fg font-semibold" : h?.isOff ? "bg-info-soft/70" : "hover:bg-surface-2",
                               editable ? "cursor-pointer" : "cursor-default")}>
                             {isRest ? "R" : h?.isOff ? "·" : ""}
                           </button>
@@ -178,8 +191,8 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
         </table>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="grid h-5 w-5 place-items-center rounded bg-primary text-[10px] font-semibold text-primary-fg">R</span>{t("planning.rest")}</span>
-        {Object.entries(ABS_LETTER).map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={cn("grid h-5 w-5 place-items-center rounded text-[10px] font-semibold", toneBg[absenceTone[k]])}>{v}</span>{t(`absenceType.${k}`)}</span>)}
+        <span className="inline-flex items-center gap-1.5"><span className="grid h-5 w-5 place-items-center rounded bg-primary-solid text-[10px] font-semibold text-primary-fg">R</span>{t("planning.rest")}</span>
+        {Object.entries(ABS_LETTER).filter(([k]) => (admin ? k !== "UNAVAILABLE" : k !== "SUSPENSION" && k !== "UNJUSTIFIED")).map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={cn("grid h-5 w-5 place-items-center rounded text-[10px] font-semibold", toneBg[absenceTone[k]])}>{v}</span>{t(`absenceType.${k}`)}</span>)}
         <span className="inline-flex items-center gap-1.5"><span className="h-5 w-5 rounded bg-info-soft" />{t("planning.holiday")}</span>
         <span className="inline-flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-danger" />{t("planning.legendViolation")}</span>
       </div>

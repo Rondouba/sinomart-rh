@@ -26,7 +26,7 @@ export async function monthlyReport(y: number, m: number) {
   ]);
   const rows = emps.map((e) => {
     const r = new Set(rest.filter((x) => x.employeeId === e.id).map((x) => x.date));
-    const q = monthlyQuota(y, m, r, off);
+    const q = monthlyQuota(y, m, r, off, e.hireDate, e.exitDate);
     const byType = Object.fromEntries(TYPES.map((t) => [t, abs.filter((a) => a.employeeId === e.id && a.type === t).reduce((s, a) => s + Number(a.amount), 0)])) as Record<(typeof TYPES)[number], number>;
     const absent = Object.values(byType).reduce((s, v) => s + v, 0);
     return { ...e, rest: q.rest, holidays: q.holidays, quota: q.quota, byType, absent, worked: q.quota - absent };

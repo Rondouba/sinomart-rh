@@ -2,14 +2,14 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const variants = {
-  primary: "bg-primary text-primary-fg hover:bg-primary-hover",
+  primary: "bg-primary-solid text-primary-fg hover:bg-primary-solid-hover",
   secondary: "bg-surface text-fg border border-border hover:bg-surface-2",
   ghost: "text-fg hover:bg-surface-2",
   danger: "bg-danger text-white hover:opacity-90 dark:text-bg",
   success: "bg-success text-white hover:opacity-90 dark:text-bg",
-  soft: "bg-primary-soft text-primary hover:opacity-90",
+  soft: "bg-primary-soft text-primary-soft-fg hover:opacity-90",
 };
-const sizes = { sm: "h-8 px-3 text-sm gap-1.5", md: "h-10 px-4 text-sm gap-2", lg: "h-11 px-5 text-[15px] gap-2", icon: "h-9 w-9" };
+const sizes = { sm: "h-10 px-3 text-sm gap-1.5 sm:h-8", md: "h-10 px-4 text-sm gap-2", lg: "h-11 px-5 text-[15px] gap-2", icon: "h-10 w-10" };
 export type ButtonVariant = keyof typeof variants;
 export type ButtonSize = keyof typeof sizes;
 

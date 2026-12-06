@@ -16,17 +16,22 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async () => {
-    const r = await fetch("/api/notifications", { cache: "no-store" });
-    if (r.status === 401) return router.refresh();
-    if (!r.ok) return;
-    const j = await r.json();
-    setItems(j.items); setUnread(j.unread);
+  // L'interrogation périodique ne compte pas comme une activité : la déconnexion pour inactivité reste effective.
+  const load = useCallback(async (poll = false) => {
+    try {
+      const r = await fetch("/api/notifications", { cache: "no-store", headers: poll ? { "x-srh-poll": "1" } : undefined });
+      if (r.status === 401) return router.refresh();
+      if (!r.ok) { setItems((p) => p ?? []); return; }
+      const j = await r.json();
+      setItems(j.items); setUnread(j.unread);
+    } catch {
+      setItems((p) => p ?? []); // réseau indisponible : on n'affiche pas « Chargement… » indéfiniment
+    }
   }, [router]);
 
   useEffect(() => setUnread(initialUnread), [initialUnread]);
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
+    const id = setInterval(() => { if (document.visibilityState === "visible") load(true); }, 60000);
     return () => clearInterval(id);
   }, [load]);
   useEffect(() => {
@@ -42,8 +47,8 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t("common.notifications")}
-        className="relative grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={unread > 0 ? `${t("common.notifications")} (${unread})` : t("common.notifications")}
+        className="relative grid h-10 w-10 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white tabular dark:text-bg">{unread > 9 ? "9+" : unread}</span>}
       </button>
@@ -52,8 +57,8 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold">{t("common.notifications")}</p>
             {unread > 0 && (
-              <button type="button" onClick={async () => { await markNotificationsRead(); await load(); router.refresh(); }}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+              <button type="button" onClick={async () => { await markNotificationsRead(); await load(); }}
+                className="-my-2 inline-flex items-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-primary hover:underline">
                 <CheckCheck className="h-3.5 w-3.5" />{t("common.markAllRead")}
               </button>
             )}
@@ -66,7 +71,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
                   <button type="button" onClick={async () => {
                     if (!it.readAt) await markNotificationsRead(it.id);
                     setOpen(false);
-                    if (it.link) router.push(it.link); else router.refresh();
+                    if (it.link) router.push(it.link);
                   }} className={cn("flex w-full gap-3 border-b border-border px-4 py-3 text-start hover:bg-surface-2", !it.readAt && "bg-primary-soft/40")}>
                     <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", it.readAt ? "bg-transparent" : "bg-primary")} aria-hidden />
                     <span className="min-w-0">

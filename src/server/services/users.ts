@@ -18,10 +18,17 @@ export async function listUsers() {
     .orderBy(asc(schema.users.role), asc(schema.users.displayName));
 }
 
-/** Seul le Directeur général gère les comptes de Directeur général ; personne ne modifie son propre compte ici. */
+/**
+ * Le responsable du personnel ne gère que les comptes de chef d'équipe ; les comptes
+ * d'administrateur (responsable du personnel, Directeur général) relèvent du Directeur général.
+ * Personne ne modifie son propre compte ici.
+ */
+export function canManageRole(actorRole: Role, targetRole: Role) {
+  return targetRole === "CHEF_EQUIPE" || isDG(actorRole);
+}
 function assertCanManage(actor: CurrentUser, targetRole: Role, targetId?: string) {
   if (targetId && targetId === actor.id) throw new AppError("errors.selfAction");
-  if (targetRole === "DIRECTEUR_GENERAL" && !isDG(actor.role)) throw new AppError("errors.forbidden");
+  if (!canManageRole(actor.role, targetRole)) throw new AppError("errors.forbidden");
 }
 
 export async function createUser(actor: CurrentUser, input: { email: string; role: Role; employeeId: string | null; displayName: string | null }) {
@@ -64,12 +71,13 @@ export async function setUserActive(actor: CurrentUser, userId: string, active: 
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
   if (!u) throw new AppError("errors.notFound");
   assertCanManage(actor, u.role, u.id);
-  if (!active && u.role === "DIRECTEUR_GENERAL") {
-    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.users)
-      .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true)));
-    if (n <= 1) throw new AppError("errors.lastDG");
-  }
   await db.transaction(async (tx) => {
+    if (!active && u.role === "DIRECTEUR_GENERAL") {
+      // Les comptes DG actifs sont verrouillés : deux désactivations simultanées ne peuvent pas laisser zéro DG.
+      const dgs = await tx.select({ id: schema.users.id }).from(schema.users)
+        .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true))).for("update");
+      if (dgs.filter((d) => d.id !== u.id).length < 1) throw new AppError("errors.lastDG");
+    }
     await tx.update(schema.users).set({ isActive: active, failedAttempts: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(schema.users.id, userId));
     if (!active) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
     await audit(tx, actor, { action: active ? "user.activate" : "user.deactivate", entity: "user", entityId: userId });
@@ -109,10 +117,17 @@ export async function purgeDemo(actor: CurrentUser) {
       await tx.delete(schema.restDays).where(inArray(schema.restDays.employeeId, ids));
       await tx.delete(schema.assignments).where(inArray(schema.assignments.employeeId, ids));
       await tx.update(schema.teams).set({ leaderId: null, deputyId: null }).where(eq(schema.teams.isDemo, true));
+      // Une équipe réelle peut avoir eu un employé fictif comme chef ou suppléant.
+      await tx.update(schema.teams).set({ leaderId: null }).where(inArray(schema.teams.leaderId, ids));
+      await tx.update(schema.teams).set({ deputyId: null, deputyFrom: null, deputyTo: null }).where(inArray(schema.teams.deputyId, ids));
       await tx.delete(schema.employees).where(inArray(schema.employees.id, ids));
     }
     const teams = await tx.select({ id: schema.teams.id }).from(schema.teams).where(eq(schema.teams.isDemo, true));
     if (teams.length) {
+      // Des employés réels ont pu être affectés un temps à une équipe fictive : on détache ces références.
+      const demoTeamIds = teams.map((t) => t.id);
+      await tx.update(schema.assignments).set({ teamId: null }).where(inArray(schema.assignments.teamId, demoTeamIds));
+      await tx.update(schema.employees).set({ teamId: null, role: "MEMBER" }).where(inArray(schema.employees.teamId, demoTeamIds));
       await tx.delete(schema.schedules).where(inArray(schema.schedules.teamId, teams.map((t) => t.id)));
       await tx.delete(schema.teams).where(eq(schema.teams.isDemo, true));
     }

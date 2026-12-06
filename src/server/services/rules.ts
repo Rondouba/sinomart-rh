@@ -53,18 +53,23 @@ export function civilWeeksOfMonth(y: number, m: number): { start: ISODate; end: 
  */
 export function weeklyRestViolations(
   y: number, m: number, rest: Set<ISODate>, known: (d: ISODate) => boolean, activeFrom?: ISODate, activeTo?: ISODate,
+  absent: Set<ISODate> = new Set(),
 ): { start: ISODate; end: ISODate }[] {
   return civilWeeksOfMonth(y, m).filter(({ start, end }) => {
     const days = eachDay(start, end).filter((d) => (!activeFrom || d >= activeFrom) && (!activeTo || d <= activeTo));
     if (days.length < 7) return false; // embauche ou sortie en cours de semaine
-    if (days.some((d) => rest.has(d))) return false;
+    // Un jour de repos, ou une absence d'une journée entière (congé, maladie…), suffit : la personne ne travaille pas 7 jours sur 7.
+    if (days.some((d) => rest.has(d) || absent.has(d))) return false;
     return days.every(known);
   });
 }
 
-/** RG03 — quota = jours du mois − repos planifiés − jours fériés chômés (hors jours de repos). */
-export function monthlyQuota(y: number, m: number, rest: Set<ISODate>, holidaysOff: Set<ISODate>) {
-  const days = monthDays(y, m);
+/**
+ * RG03 — quota = jours du mois − repos planifiés − jours fériés chômés (hors jours de repos).
+ * Pour une embauche ou une sortie en cours de mois, seuls les jours de présence au contrat comptent.
+ */
+export function monthlyQuota(y: number, m: number, rest: Set<ISODate>, holidaysOff: Set<ISODate>, activeFrom?: ISODate, activeTo?: ISODate | null) {
+  const days = monthDays(y, m).filter((d) => (!activeFrom || d >= activeFrom) && (!activeTo || d <= activeTo));
   const restCount = days.filter((d) => rest.has(d)).length;
   const holidayCount = days.filter((d) => holidaysOff.has(d) && !rest.has(d)).length;
   return { days: days.length, rest: restCount, holidays: holidayCount, quota: days.length - restCount - holidayCount };
@@ -93,7 +98,8 @@ export function countRequestDays(
 export function indicativeLeaveBalance(hireDate: ISODate, today: ISODate, taken: number) {
   const h = parse(hireDate), t = parse(today);
   let months = (t.y - h.y) * 12 + (t.m - h.m);
-  if (t.d < h.d) months -= 1;
+  // Embauche le 31 : le mois est complet le dernier jour d'un mois plus court (28, 29 ou 30).
+  if (t.d < Math.min(h.d, daysInMonth(t.y, t.m))) months -= 1;
   months = Math.max(0, months);
   return { acquired: months * 2, taken, balance: months * 2 - taken };
 }
@@ -107,4 +113,13 @@ export function regularizationAllowed(start: ISODate, nowMs: number, hours: numb
 /** Jour courant à N'Djamena (UTC+1, sans heure d'été). */
 export function todayNdjamena(nowMs = Date.now()): ISODate {
   return fromUTC(nowMs + 3600000 - ((nowMs + 3600000) % 86400000));
+}
+
+/**
+ * RG25 — le chef d'équipe est prévenu d'une indisponibilité « sans le motif » :
+ * les absences de nature disciplinaire lui sont présentées comme « Indisponible ».
+ */
+const DISCIPLINARY_ABSENCES = new Set(["SUSPENSION", "UNJUSTIFIED"]);
+export function visibleAbsenceType(type: string, admin: boolean): string {
+  return admin || !DISCIPLINARY_ABSENCES.has(type) ? type : "UNAVAILABLE";
 }

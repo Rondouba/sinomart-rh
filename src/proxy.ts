@@ -16,6 +16,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Les routes API fixent leurs propres en-têtes (dont une CSP « sandbox » pour les pièces jointes).
+  if (pathname.startsWith("/api/")) return NextResponse.next();
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [

@@ -29,10 +29,10 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       <PageHeader title={t("nav.requests")} description={t("requests.subtitle")}
         actions={<LinkButton href="/requests/new"><FilePlus2 className="h-4 w-4" />{t("requests.new")}</LinkButton>} />
       <Card>
-        <div className="px-3 pt-1"><Tabs active={status} items={STATUSES.map((s) => ({ key: s, label: s === "ALL" ? t("common.all") : t(`requestStatus.${s}`), href: `/requests?status=${s}` }))} /></div>
+        <div className="px-3 pt-1"><Tabs label={t("common.tabs")} active={status} items={STATUSES.map((s) => ({ key: s, label: s === "ALL" ? t("common.all") : t(`requestStatus.${s}`), href: `/requests?status=${s}` }))} /></div>
         {rows.length === 0 ? <Empty icon={Inbox} title={t("requests.empty")} description={t("requests.emptyHint")} /> : (
           <Table>
-            <thead><tr><Th>N°</Th><Th>{t("common.employee")}</Th><Th>{t("common.type")}</Th><Th>{t("requests.period")}</Th><Th>{t("common.days")}</Th><Th>{t("common.status")}</Th><Th>{t("requests.decision")}</Th><Th /></tr></thead>
+            <thead><tr><Th>{t("common.number")}</Th><Th>{t("common.employee")}</Th><Th>{t("common.type")}</Th><Th>{t("requests.period")}</Th><Th>{t("common.days")}</Th><Th>{t("common.status")}</Th><Th>{t("requests.decision")}</Th><Th /></tr></thead>
             <tbody>{rows.map((r) => {
               const canCancel = (r.status === "PENDING" && (admin || r.requestedBy === user.id)) || (r.status === "APPROVED" && admin);
               return (
@@ -44,7 +44,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                     {r.isRegularization && <Badge className="ms-1">{t("requests.regularization")}</Badge>}
                     <p className="mt-1 max-w-[260px] truncate text-xs text-muted" title={r.reason}>{r.reason}{r.attachmentId && (admin || r.type !== "SICKNESS") && <a href={`/api/attachments/${r.attachmentId}`} target="_blank" rel="noopener" className="ms-1.5 inline-flex text-primary" aria-label={t("requests.proof")}><Paperclip className="h-3 w-3" /></a>}</p>
                   </Td>
-                  <Td className="tabular whitespace-nowrap">{fmtDate(r.startDate)}{r.endDate !== r.startDate && <> → {fmtDate(r.endDate)}</>}{r.halfDay && " (½)"}</Td>
+                  <Td className="tabular whitespace-nowrap">{fmtDate(r.startDate)}{r.endDate !== r.startDate && <> – {fmtDate(r.endDate)}</>}{r.halfDay && " (½)"}</Td>
                   <Td className="tabular">{fmtNum(r.days)}</Td>
                   <Td><Badge tone={requestTone[r.status]}>{t(`requestStatus.${r.status}`)}</Badge></Td>
                   <Td className="text-xs text-muted">

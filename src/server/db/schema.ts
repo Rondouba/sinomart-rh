@@ -1,4 +1,5 @@
 // Modèle de données (couche « Model » de l'architecture MVC).
+import { sql } from "drizzle-orm";
 import {
   pgTable, uuid, text, boolean, integer, timestamp, date, numeric, jsonb,
   primaryKey, uniqueIndex, index, bigserial, serial, customType, pgEnum,
@@ -86,7 +87,7 @@ export const users = pgTable("users", {
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   locale: text("locale"),
   ...timestamps,
-});
+}, (t) => [uniqueIndex("users_employee_uq").on(t.employeeId).where(sql`${t.employeeId} is not null`)]);
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(), // SHA-256 du jeton ; le jeton brut n'est jamais stocké
@@ -183,7 +184,8 @@ export const requests = pgTable("requests", {
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelReason: text("cancel_reason"),
   ...timestamps,
-}, (t) => [index("requests_employee_idx").on(t.employeeId), index("requests_status_idx").on(t.status)]);
+}, (t) => [index("requests_employee_idx").on(t.employeeId), index("requests_status_idx").on(t.status),
+  index("requests_status_start_idx").on(t.status, t.startDate), index("requests_created_idx").on(t.createdAt)]);
 
 export const disciplinary = pgTable("disciplinary", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -213,7 +215,7 @@ export const absences = pgTable("absences", {
   note: text("note"),
   createdBy: uuid("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex("absences_employee_date_uq").on(t.employeeId, t.date), index("absences_date_idx").on(t.date)]);
+}, (t) => [uniqueIndex("absences_employee_date_uq").on(t.employeeId, t.date), index("absences_date_idx").on(t.date), index("absences_request_idx").on(t.requestId)]);
 
 export const notifications = pgTable("notifications", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -223,7 +225,7 @@ export const notifications = pgTable("notifications", {
   link: text("link"),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("notifications_user_idx").on(t.userId, t.readAt)]);
+}, (t) => [index("notifications_user_idx").on(t.userId, t.readAt), index("notifications_user_created_idx").on(t.userId, t.createdAt)]);
 
 export const auditLogs = pgTable("audit_logs", {
   id: bigserial("id", { mode: "number" }).primaryKey(),

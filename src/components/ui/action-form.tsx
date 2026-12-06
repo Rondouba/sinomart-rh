@@ -30,7 +30,6 @@ export function ActionForm({ action, children, className, onSuccess, resetOnSucc
       if (resetOnSuccess) formRef.current?.reset();
       onSuccess?.(state);
       if (state.redirect) router.push(state.redirect);
-      else router.refresh();
     } else {
       toast.error(tr(state.error));
     }

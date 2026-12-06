@@ -23,7 +23,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           const next = e.target.value;
           start(async () => { await setLocale(next); router.refresh(); });
         }}
-        className="cursor-pointer appearance-none bg-transparent pe-1 font-medium text-fg outline-none"
+        className="cursor-pointer appearance-none bg-transparent pe-1 font-medium text-fg"
         aria-label={t("language")}
       >
         {LOCALES.map((l) => <option key={l} value={l} className="bg-surface text-fg">{LOCALE_LABELS[l]}</option>)}

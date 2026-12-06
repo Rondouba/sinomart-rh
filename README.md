@@ -42,12 +42,12 @@ La langue et le thème sont résolus côté serveur avant l'affichage : aucun cl
 
 ## Installation locale
 
-Prérequis : Node.js 20+, une base PostgreSQL.
+Prérequis : Node.js 26 (22.18 au minimum), une base PostgreSQL.
 
 ```bash
 npm install
 cp .env.example .env.local      # renseigner DATABASE_URL et le premier compte
-npm run build                   # applique les migrations, crée les données de référence, compile
+npm run build                   # lit .env.local, applique les migrations, crée les données de référence, compile
 npm start
 ```
 
@@ -59,7 +59,9 @@ Développement : `npm run dev`. Contrôles : `npm run lint`, `npm test`, `node s
 | --- | --- |
 | `DATABASE_URL` | Connexion PostgreSQL (fournie par l'intégration Neon de Vercel) |
 | `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Premier compte Directeur général, créé s'il n'existe aucun compte ; mot de passe à changer à la première connexion |
-| `SEED_DEMO` / `DEMO_PASSWORD` | Données fictives de démonstration et comptes de démonstration ; supprimables depuis Paramètres › Démonstration |
+| `DATABASE_URL_UNPOOLED` | Connexion directe utilisée par les migrations (fournie par l'intégration Neon) |
+| `SEED_DEMO` / `DEMO_PASSWORD` | Données fictives de démonstration et comptes de démonstration ; supprimables depuis Paramètres › Démonstration. Ignoré en production sauf `SEED_DEMO_IN_PRODUCTION=true` |
+| `ALLOW_PREVIEW_MIGRATE` | Autorise la migration pendant un déploiement de prévisualisation (avec une branche Neon dédiée seulement) |
 
 ## Déploiement (Vercel)
 
@@ -67,6 +69,8 @@ Développement : `npm run dev`. Contrôles : `npm run lint`, `npm test`, `node s
 2. Onglet **Storage** : créer une base **Neon** (offre gratuite) et la connecter au projet ; `DATABASE_URL` est ajoutée automatiquement.
 3. Ajouter les variables `INITIAL_ADMIN_EMAIL` et `INITIAL_ADMIN_PASSWORD`.
 4. Déployer : la commande de build applique les migrations avant la compilation.
+5. Une fois connecté, retirer `INITIAL_ADMIN_PASSWORD` des variables du projet.
+6. Pour aligner la région des fonctions sur celle de la base, consulter `/api/health` (compte administrateur) puis régler la région dans `vercel.json`.
 
 ## Sécurité
 

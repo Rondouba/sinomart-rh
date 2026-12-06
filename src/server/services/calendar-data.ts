@@ -20,8 +20,3 @@ export async function restDaysFor(q: Q, employeeIds: string[], from: ISODate, to
   return map;
 }
 
-export async function absencesFor(q: Q, employeeIds: string[], from: ISODate, to: ISODate) {
-  if (!employeeIds.length) return [];
-  return q.select().from(schema.absences)
-    .where(and(inArray(schema.absences.employeeId, employeeIds), gte(schema.absences.date, from), lte(schema.absences.date, to)));
-}

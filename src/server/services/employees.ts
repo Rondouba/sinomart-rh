@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Tx } from "@/server/db";
-import { AppError, getScope } from "@/server/auth/rbac";
+import { AppError, getScope, isDG } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { EmployeeInput } from "@/server/validation";
 import { audit } from "./audit";
@@ -116,12 +116,28 @@ export async function deactivateEmployee(user: CurrentUser, id: string, exitDate
     const [before] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
     if (!before) throw new AppError("errors.notFound");
     if (before.status === "LEFT") throw new AppError("errors.employeeLeft");
+    // Les comptes liés à la fiche sont désactivés : on applique les mêmes garde-fous
+    // que dans la gestion des comptes (pas soi-même, DG réservé au DG, jamais le dernier DG).
+    const linked = await tx.select().from(schema.users).where(eq(schema.users.employeeId, id));
+    for (const u of linked) {
+      if (u.id === user.id) throw new AppError("errors.selfAction");
+      if (u.role !== "CHEF_EQUIPE" && !isDG(user.role)) throw new AppError("errors.forbidden");
+      if (u.role === "DIRECTEUR_GENERAL") {
+        const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.users)
+          .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true), ne(schema.users.id, u.id)));
+        if (n < 1) throw new AppError("errors.lastDG");
+      }
+    }
     await tx.update(schema.employees).set({ status: "LEFT", exitDate, exitReason: reason, updatedAt: new Date() }).where(eq(schema.employees.id, id));
     await tx.update(schema.teams).set({ leaderId: null }).where(eq(schema.teams.leaderId, id));
     await tx.update(schema.teams).set({ deputyId: null, deputyFrom: null, deputyTo: null }).where(eq(schema.teams.deputyId, id));
     await tx.update(schema.assignments).set({ toDate: exitDate }).where(and(eq(schema.assignments.employeeId, id), isNull(schema.assignments.toDate)));
     const accounts = await tx.update(schema.users).set({ isActive: false, updatedAt: new Date() }).where(eq(schema.users.employeeId, id)).returning({ id: schema.users.id });
     for (const a of accounts) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, a.id));
+    // Les demandes encore en attente sont annulées et les repos planifiés après la sortie retirés.
+    await tx.update(schema.requests).set({ status: "CANCELLED", cancelledBy: user.id, cancelledAt: new Date(), cancelReason: reason, updatedAt: new Date() })
+      .where(and(eq(schema.requests.employeeId, id), eq(schema.requests.status, "PENDING")));
+    await tx.delete(schema.restDays).where(and(eq(schema.restDays.employeeId, id), gt(schema.restDays.date, exitDate)));
     await audit(tx, user, { action: "employee.deactivate", entity: "employee", entityId: id, employeeId: id, before, after: { status: "LEFT", exitDate, reason } });
   });
 }
@@ -138,5 +154,3 @@ export async function reactivateEmployee(user: CurrentUser, id: string) {
   });
 }
 
-export const findUserIdsForEmployee = async (employeeId: string) =>
-  (await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.employeeId, employeeId))).map((r) => r.id);

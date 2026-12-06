@@ -44,7 +44,7 @@ function NewUserBody({ employees, dg }: { employees: { id: string; name: string 
       <FormField name="role" label={t("common.role")} required>
         <Select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>
-          <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>
+          {dg && <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>}
           {dg && <option value="DIRECTEUR_GENERAL">{t("roles.DIRECTEUR_GENERAL")}</option>}
         </Select>
       </FormField>

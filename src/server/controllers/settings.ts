@@ -1,6 +1,7 @@
 "use server";
 import { invalidateSettings } from "@/server/services/settings";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { AppError } from "@/server/auth/rbac";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
 import { ADMINS, actor } from "@/server/auth/rbac";
@@ -45,8 +46,19 @@ export async function saveHoliday(_: ActionResult | null, fd: FormData): Promise
   return run(async () => {
     const user = await actor(ADMINS);
     const v = z.object({ date: isoDate, name: reqText(80), isOff: z.boolean() }).parse({ date: fd.get("date"), name: fd.get("name"), isOff: fd.get("isOff") === "on" });
-    await db.insert(schema.holidays).values(v).onConflictDoUpdate({ target: schema.holidays.date, set: { name: v.name, isOff: v.isOff } });
-    await audit(db, user, { action: "holiday.save", entity: "holiday", entityId: v.date, after: v });
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.holidays).values(v).onConflictDoUpdate({ target: schema.holidays.date, set: { name: v.name, isOff: v.isOff } });
+      // Un jour devenu férié chômé ne doit plus être décompté d'une demande accordée (sinon double déduction).
+      if (v.isOff) {
+        const removed = await tx.delete(schema.absences)
+          .where(and(eq(schema.absences.date, v.date), isNotNull(schema.absences.requestId))).returning();
+        for (const ab of removed) {
+          await tx.update(schema.requests).set({ days: sql`greatest(${schema.requests.days} - ${ab.amount}, 0)`, updatedAt: new Date() })
+            .where(eq(schema.requests.id, ab.requestId!));
+        }
+      }
+      await audit(tx, user, { action: "holiday.save", entity: "holiday", entityId: v.date, after: v });
+    });
     return { ok: true, message: "success.saved" };
   });
 }
@@ -102,7 +114,7 @@ export async function saveSettings(_: ActionResult | null, fd: FormData): Promis
 export async function purgeDemoAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const user = await actor(["DIRECTEUR_GENERAL"]);
-    if (str(fd, "confirm") !== "OK") void 0;
+    if (str(fd, "confirm") !== "OK") throw new AppError("errors.invalidField");
     await purgeDemo(user);
     return { ok: true, message: "success.demoPurged" };
   });
