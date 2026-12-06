@@ -1,4 +1,5 @@
 "use client";
+import { refuseRestWish } from "@/server/controllers/self";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, Copy, RotateCcw, Save, Send, Undo2 } from "lucide-react";
@@ -19,6 +20,7 @@ type Row = {
   id: string; firstName: string; lastName: string; matricule: string; role: string; hireDate: string; exitDate: string | null;
   rest: string[]; absences: { date: string; type: string; amount: number; fromRequest: boolean }[]; quota: number; restCount: number; absent: number; balance: number;
   violations: { start: string; end: string }[]; restMismatch: boolean;
+  wishes: { id: string; date: string; note: string | null; status: "PENDING" | "ACCEPTED" | "DECLINED" }[];
 };
 type Data = {
   team: { id: string; name: string; minStaff: number }; y: number; m: number; days: string[]; today: string;
@@ -59,6 +61,7 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
     return [...server, ...local];
   };
   const anyViolation = data.rows.some((r) => liveViolations(r).length > 0);
+  const pendingWishes = data.rows.flatMap((row) => row.wishes.filter((w) => w.status === "PENDING" && !restOf(row.id).has(w.date)).map((w) => ({ row, w })));
 
   const toggle = (row: Row, d: string) => {
     if (!data.canEdit) return;
@@ -147,6 +150,8 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
                     const out = d < r.hireDate || (r.exitDate !== null && d > r.exitDate);
                     const editable = data.canEdit && (!absRaw || absRaw.fromRequest) && !out && (admin || d >= data.today);
                     const h = holiday.get(d);
+                    // Souhait de repos en attente : case entourée, le chef l'accorde en posant le repos.
+                    const wish = r.wishes.find((w) => w.date === d && w.status === "PENDING");
                     return (
                       <td key={d} className={cn("border-b border-border p-0.5 text-center", inViol(d) && "bg-danger-soft")}>
                         {out ? <span className="block h-7 rounded bg-surface-2/60" /> : abs ? (
@@ -163,9 +168,11 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
                           )
                         ) : (
                           <button type="button" disabled={!editable} onClick={() => toggle(r, d)} aria-pressed={isRest}
-                            aria-label={`${r.firstName} ${r.lastName} ${fmtDate(d)} ${isRest ? t("planning.rest") : t("planning.work")}`}
+                            aria-label={`${r.firstName} ${r.lastName} ${fmtDate(d)} ${isRest ? t("planning.rest") : t("planning.work")}${wish ? ` · ${t("planningWishes.legend")}` : ""}`}
+                            title={wish ? `${t("planningWishes.legend")}${wish.note ? ` : ${wish.note}` : ""}` : undefined}
                             className={cn("grid h-7 w-[22px] place-items-center rounded text-[11px]",
                               isRest ? "bg-primary-solid text-primary-fg font-semibold" : h?.isOff ? "bg-info-soft/70" : "hover:bg-surface-2",
+                              wish && !isRest && "ring-2 ring-inset ring-warning",
                               editable ? "cursor-pointer" : "cursor-default")}>
                             {isRest ? "R" : h?.isOff ? "·" : ""}
                           </button>
@@ -195,8 +202,29 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
         {Object.entries(ABS_LETTER).filter(([k]) => (admin ? k !== "UNAVAILABLE" : k !== "SUSPENSION" && k !== "UNJUSTIFIED")).map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={cn("grid h-5 w-5 place-items-center rounded text-[10px] font-semibold", toneBg[absenceTone[k]])}>{v}</span>{t(`absenceType.${k}`)}</span>)}
         <span className="inline-flex items-center gap-1.5"><span className="h-5 w-5 rounded bg-info-soft" />{t("planning.holiday")}</span>
         <span className="inline-flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-danger" />{t("planning.legendViolation")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-5 w-5 rounded ring-2 ring-inset ring-warning" aria-hidden />{t("planningWishes.legend")}</span>
       </div>
       {data.rows.length === 0 && <p className="px-4 pb-4 text-sm text-muted">{t("planning.noMembers")}</p>}
+      {pendingWishes.length > 0 && (
+        <div className="border-t border-border">
+          <h3 className="px-4 pt-4 text-sm font-semibold">{t("planningWishes.title")}</h3>
+          <ul className="divide-y divide-border">
+            {pendingWishes.map(({ row, w }) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="font-medium">{row.firstName} {row.lastName}</span>
+                  <span className="ms-2 tabular text-muted">{fmtDate(w.date)}</span>
+                  {w.note && <span className="ms-2 text-muted">— {w.note}</span>}
+                </span>
+                {w.date >= data.today && (
+                  <ActionDialog label={t("planningWishes.decline")} title={t("planningWishes.declineTitle")} description={t("planningWishes.declineHint")}
+                    action={refuseRestWish} hidden={{ id: w.id }} confirmLabel={t("planningWishes.decline")} variant="ghost" />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Card>
   );
 }

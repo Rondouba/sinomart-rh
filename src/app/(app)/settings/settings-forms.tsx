@@ -25,36 +25,46 @@ function TempPassword({ password }: { password: string }) {
   );
 }
 
-export function NewUserDialog({ employees, dg }: { employees: { id: string; name: string }[]; dg: boolean }) {
+export function NewUserDialog({ employees, dg, fixedEmployee, variant = "primary" }: {
+  employees: { id: string; name: string }[]; dg: boolean;
+  /** Depuis la fiche d'un employé : le compte est créé pour lui, sans choix de fiche. */
+  fixedEmployee?: { id: string; name: string; isLeader: boolean }; variant?: "primary" | "secondary";
+}) {
   const t = useTranslations();
+  const label = fixedEmployee ? t("settings.createAccess") : t("settings.newAccount");
   return (
-    <Dialog title={t("settings.newAccount")} description={t("settings.newAccountHint")} trigger={(open) => <button type="button" onClick={open} className={buttonClass()}><UserPlus className="h-4 w-4" />{t("settings.newAccount")}</button>}>
-      <NewUserBody employees={employees} dg={dg} />
+    <Dialog title={fixedEmployee ? t("settings.createAccessFor", { name: fixedEmployee.name }) : t("settings.newAccount")} description={t("settings.newAccountHint")}
+      trigger={(open) => <button type="button" onClick={open} className={buttonClass(variant)}><UserPlus className="h-4 w-4" />{label}</button>}>
+      <NewUserBody employees={employees} dg={dg} fixedEmployee={fixedEmployee} />
     </Dialog>
   );
 }
-function NewUserBody({ employees, dg }: { employees: { id: string; name: string }[]; dg: boolean }) {
+function NewUserBody({ employees, dg, fixedEmployee }: { employees: { id: string; name: string }[]; dg: boolean; fixedEmployee?: { id: string; name: string; isLeader: boolean } }) {
   const t = useTranslations();
   const { close } = useDialog();
   const [pwd, setPwd] = useState<string | null>(null);
-  const [role, setRole] = useState("CHEF_EQUIPE");
+  const [role, setRole] = useState(fixedEmployee?.isLeader ? "CHEF_EQUIPE" : "EMPLOYE");
+  const staff = role === "CHEF_EQUIPE" || role === "EMPLOYE";
   if (pwd) return <TempPassword password={pwd} />;
   return (
     <ActionForm action={newUser as never} onSuccess={(r) => setPwd((r.data as { password: string }).password)} className="flex flex-col gap-4">
       <FormField name="role" label={t("common.role")} required>
         <Select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="EMPLOYE">{t("roles.EMPLOYE")}</option>
           <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>
           {dg && <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>}
           {dg && <option value="DIRECTEUR_GENERAL">{t("roles.DIRECTEUR_GENERAL")}</option>}
         </Select>
       </FormField>
-      <FormField name="employeeId" label={t("settings.linkedEmployee")} required={role === "CHEF_EQUIPE"} hint={t("settings.linkedEmployeeHint")}>
-        <Select id="employeeId" name="employeeId" defaultValue="">
-          <option value="">{role === "CHEF_EQUIPE" ? t("settings.chooseEmployee") : t("settings.noEmployee")}</option>
-          {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-        </Select>
-      </FormField>
-      {role !== "CHEF_EQUIPE" && <FormField name="displayName" label={t("settings.displayName")}><Input id="displayName" name="displayName" maxLength={80} /></FormField>}
+      {fixedEmployee ? <input type="hidden" name="employeeId" value={fixedEmployee.id} /> : (
+        <FormField name="employeeId" label={t("settings.linkedEmployee")} required={staff} hint={t("settings.linkedEmployeeHint")}>
+          <Select id="employeeId" name="employeeId" defaultValue="">
+            <option value="">{staff ? t("settings.chooseEmployee") : t("settings.noEmployee")}</option>
+            {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </Select>
+        </FormField>
+      )}
+      {!staff && !fixedEmployee && <FormField name="displayName" label={t("settings.displayName")}><Input id="displayName" name="displayName" maxLength={80} /></FormField>}
       <FormField name="email" label={t("settings.email")} required><Input id="email" name="email" type="email" required autoComplete="off" /></FormField>
       <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>{t("common.cancel")}</Button><SubmitButton>{t("common.create")}</SubmitButton></div>
     </ActionForm>

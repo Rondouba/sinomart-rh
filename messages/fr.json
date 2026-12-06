@@ -57,7 +57,9 @@
     "accessDeniedText": "Votre profil ne permet pas d'ouvrir cette page.",
     "number": "N°",
     "reference": "Réf.",
-    "tabs": "Onglets"
+    "tabs": "Onglets",
+    "back": "Retour",
+    "seeAll": "Tout voir"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -69,12 +71,16 @@
     "reports": "Récapitulatif",
     "settings": "Paramètres",
     "audit": "Journal d'audit",
-    "profile": "Mon profil"
+    "profile": "Mon profil",
+    "mySpace": "Mon espace",
+    "myRequests": "Mes demandes",
+    "messages": "Messagerie"
   },
   "roles": {
     "CHEF_EQUIPE": "Chef d'équipe",
     "RESP_PERSONNEL": "Responsable du personnel",
-    "DIRECTEUR_GENERAL": "Directeur général"
+    "DIRECTEUR_GENERAL": "Directeur général",
+    "EMPLOYE": "Employé"
   },
   "employeeRole": {
     "LEADER": "Chef d'équipe",
@@ -267,7 +273,11 @@
     "file": "Fichier",
     "importRun": "Importer",
     "importResult": "{created} créés · {errors} lignes en erreur",
-    "line": "Ligne {n}"
+    "line": "Ligne {n}",
+    "access": "Accès à l'application",
+    "noAccess": "Aucun accès pour le moment.",
+    "accountActive": "Compte actif",
+    "accountDisabled": "Compte désactivé"
   },
   "teams": {
     "subtitle": "Une équipe appartient à un poste et a un seul chef.",
@@ -419,7 +429,7 @@
     "newAccount": "Nouveau compte",
     "newAccountHint": "Un mot de passe temporaire sera affiché une seule fois.",
     "linkedEmployee": "Fiche employé liée",
-    "linkedEmployeeHint": "Obligatoire pour un chef d'équipe.",
+    "linkedEmployeeHint": "Obligatoire pour un employé ou un chef d'équipe.",
     "chooseEmployee": "Choisir un employé",
     "noEmployee": "Aucune",
     "displayName": "Nom affiché",
@@ -460,7 +470,9 @@
       "idleMinutes": "Entre 5 et 240 minutes.",
       "familyEventCapDays": "Code du travail, art. 216.",
       "pendingAlertHours": "Signalé sur le tableau de bord."
-    }
+    },
+    "createAccess": "Créer un accès",
+    "createAccessFor": "Créer un accès pour {name}"
   },
   "audit": {
     "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.",
@@ -526,7 +538,10 @@
     "scheduleReturned": "Planning {team} ({month}) renvoyé avec un commentaire",
     "passwordReset": "{name} demande la réinitialisation de son mot de passe",
     "deputyAssigned": "Vous êtes suppléant de l'équipe {team} du {from} au {to}",
-    "employeeUnavailable": "{name} est indisponible du {from} au {to}"
+    "employeeUnavailable": "{name} est indisponible du {from} au {to}",
+    "restWishCreated": "{name} souhaite un repos le {date}.",
+    "restWishDeclined": "Votre souhait de repos du {date} n'a pas été retenu.",
+    "teamRequestCreated": "Nouvelle demande {number} pour {name}."
   },
   "success": {
     "saved": "Modifications enregistrées.",
@@ -551,7 +566,8 @@
     "passwordReset": "Mot de passe réinitialisé.",
     "demoPurged": "Données fictives supprimées.",
     "savedLateWarning": "Enregistré. Attention : faits de plus d'un mois (Code du travail, art. 90).",
-    "savedConservatoryWarning": "Enregistré. Attention : mise à pied conservatoire de plus de 8 jours (Code du travail, art. 98)."
+    "savedConservatoryWarning": "Enregistré. Attention : mise à pied conservatoire de plus de 8 jours (Code du travail, art. 98).",
+    "restWishSent": "Souhait envoyé à votre chef d'équipe."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -616,6 +632,60 @@
     "outOfRange": "Valeur hors limites.",
     "ownRequest": "Une demande qui vous concerne doit être traitée par un autre responsable.",
     "tooFarAhead": "La date de début ne peut pas dépasser un an à partir d'aujourd'hui.",
-    "restInLeave": "Ce jour fait partie d'un congé accordé : le repos ne peut pas être retiré."
+    "restInLeave": "Ce jour fait partie d'un congé accordé : le repos ne peut pas être retiré.",
+    "tooManyWishes": "Vous avez déjà 10 souhaits en attente.",
+    "messageTooLong": "Message trop long (2 000 caractères au maximum)."
+  },
+  "messages": {
+    "subtitle": "Échangez avec vos collègues, votre chef ou la direction.",
+    "noConversations": "Aucune conversation pour le moment.",
+    "unread": "{n} non lu(s)",
+    "thread": "Fil de discussion",
+    "empty": "Aucun message.",
+    "write": "Écrire un message…",
+    "send": "Envoyer",
+    "new": "Nouveau message",
+    "newHint": "Choisissez une ou plusieurs personnes.",
+    "to": "Destinataires",
+    "searchPeople": "Rechercher une personne ou une équipe",
+    "nobody": "Personne ne correspond.",
+    "groupTitle": "Nom du groupe (facultatif)",
+    "message": "Message",
+    "pick": "Choisissez une conversation ou écrivez un nouveau message.",
+    "writeTo": "Écrire"
+  },
+  "mySpace": {
+    "noFile": "Votre compte n'est relié à aucune fiche employé. Contactez le responsable du personnel.",
+    "quota": "Jours à travailler ce mois",
+    "quotaHint": "Hors repos et jours fériés",
+    "rest": "Jours de repos ce mois",
+    "balance": "Solde du mois",
+    "balanceHint": "Quota moins les absences",
+    "pending": "Demandes en attente",
+    "nextRest": "Mes prochains repos",
+    "nextRestHint": "Sur les 14 prochains jours, d'après le planning.",
+    "noRest": "Aucun repos planifié sur cette période.",
+    "myRequests": "Mes dernières demandes"
+  },
+  "wishes": {
+    "title": "Souhaiter un jour de repos",
+    "hint": "Votre chef d'équipe voit votre souhait directement dans le planning. Il reste libre de l'accepter.",
+    "date": "Date souhaitée",
+    "note": "Message pour le chef",
+    "notePlaceholder": "Ex. : rendez-vous administratif",
+    "submit": "Envoyer le souhait",
+    "withdraw": "Retirer"
+  },
+  "wishStatus": {
+    "PENDING": "En attente",
+    "ACCEPTED": "Accordé",
+    "DECLINED": "Non retenu"
+  },
+  "planningWishes": {
+    "title": "Souhaits de repos de l'équipe",
+    "legend": "Souhait de repos",
+    "decline": "Ne pas retenir",
+    "declineTitle": "Ne pas retenir ce souhait",
+    "declineHint": "L'employé sera prévenu. Pour l'accepter, posez simplement le repos dans la grille."
   }
 }

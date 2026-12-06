@@ -4,6 +4,7 @@ import { db, schema, type Tx } from "@/server/db";
 import { AppError, canAccessTeam, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import { audit } from "./audit";
+import { wishesForPlanning } from "./self-service";
 import { notifyAdmins, notifyUsers, teamLeaderUserIds } from "./notifications";
 import { getSettings } from "./settings";
 import {
@@ -75,7 +76,7 @@ export async function getPlanning(user: CurrentUser, teamId: string, y: number, 
   const days = monthDays(y, m);
   const members = await teamMembers(db, teamId, first);
   const ids = members.map((e) => e.id);
-  const [rest, absences, holidays, schedule, settings, violations] = await Promise.all([
+  const [rest, absences, holidays, schedule, settings, violations, wishes] = await Promise.all([
     ids.length ? db.select().from(schema.restDays).where(and(inArray(schema.restDays.employeeId, ids), between(schema.restDays.date, first, last))) : [],
     ids.length ? db.select({ employeeId: schema.absences.employeeId, date: schema.absences.date, type: schema.absences.type, amount: schema.absences.amount, requestId: schema.absences.requestId })
       .from(schema.absences).where(and(inArray(schema.absences.employeeId, ids), between(schema.absences.date, first, last))) : [],
@@ -83,6 +84,7 @@ export async function getPlanning(user: CurrentUser, teamId: string, y: number, 
     scheduleOf(db, teamId, y, m),
     getSettings(),
     violationsFor(db, teamId, y, m, members),
+    wishesForPlanning(ids, first, last),
   ]);
   const holidaysOff = new Set(holidays.filter((h) => h.isOff).map((h) => h.date));
 
@@ -113,6 +115,7 @@ export async function getPlanning(user: CurrentUser, teamId: string, y: number, 
       ...e, rest: [...r], absences: abs.map((a) => ({ date: a.date, type: visibleAbsenceType(a.type, isAdmin(user.role)), amount: Number(a.amount), fromRequest: a.requestId !== null })),
       quota: q.quota, restCount: q.rest, absent, balance: q.quota - absent,
       violations: violations[e.id] ?? [], restMismatch: r.size !== settings.restDaysPerMonth,
+      wishes: wishes.filter((w) => w.employeeId === e.id && w.status !== "DECLINED").map((w) => ({ id: w.id, date: w.date, note: w.note, status: w.status })),
     };
   });
 
@@ -186,6 +189,15 @@ export async function saveRestDays(user: CurrentUser, teamId: string, y: number,
 
     for (const r of toRemove) await tx.delete(schema.restDays).where(and(eq(schema.restDays.employeeId, r.employeeId), eq(schema.restDays.date, r.date)));
     if (toAdd.length) await tx.insert(schema.restDays).values(toAdd).onConflictDoNothing();
+    // Un souhait de repos exaucé passe à « accepté » ; un souhait dont le repos est retiré redevient « en attente ».
+    for (const a of toAdd) {
+      await tx.update(schema.restWishes).set({ status: "ACCEPTED", decidedBy: user.id, decidedAt: new Date() })
+        .where(and(eq(schema.restWishes.employeeId, a.employeeId), eq(schema.restWishes.date, a.date)));
+    }
+    for (const r of toRemove) {
+      await tx.update(schema.restWishes).set({ status: "PENDING", decidedBy: null, decidedAt: null })
+        .where(and(eq(schema.restWishes.employeeId, r.employeeId), eq(schema.restWishes.date, r.date), eq(schema.restWishes.status, "ACCEPTED")));
+    }
     const schedule = existing ?? (await lockSchedule(tx, teamId, y, m))!;
     await tx.update(schema.schedules).set({ updatedAt: new Date() }).where(eq(schema.schedules.id, schedule.id));
     await audit(tx, user, { action: "schedule.restDays", entity: "schedule", entityId: `${teamId}:${y}-${m}`,

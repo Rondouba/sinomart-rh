@@ -1,6 +1,7 @@
 import type { Tone } from "@/components/ui/badge";
 
 export const requestTone: Record<string, Tone> = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", CANCELLED: "neutral" };
+export const wishTone: Record<string, Tone> = { PENDING: "warning", ACCEPTED: "success", DECLINED: "neutral" };
 export const scheduleTone: Record<string, Tone> = { DRAFT: "neutral", SUBMITTED: "info", VALIDATED: "success", RETURNED: "warning" };
 export const statusTone: Record<string, Tone> = { ACTIVE: "success", SUSPENDED: "warning", LEFT: "neutral" };
 export const absenceTone: Record<string, Tone> = {

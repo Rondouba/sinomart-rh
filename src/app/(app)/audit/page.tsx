@@ -4,10 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { ScrollText } from "lucide-react";
 import { db, schema } from "@/server/db";
 import { requireAdminPage } from "@/server/auth/rbac";
+import { FilterForm } from "@/components/ui/filter-form";
 import { Card } from "@/components/ui/card";
 import { Empty, PageHeader } from "@/components/ui/misc";
 import { Input } from "@/components/ui/field";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { fmtDateTime } from "@/lib/utils";
 
@@ -37,12 +38,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title={t("nav.audit")} description={t("audit.subtitle")} />
       <Card>
-        <form className="flex flex-wrap items-end gap-3 border-b border-border p-4">
+        <FilterForm className="flex flex-wrap items-end gap-3 border-b border-border p-4">
           <Input name="q" defaultValue={sp.q} placeholder={t("audit.search")} className="max-w-xs" aria-label={t("common.search")} />
           <Input name="from" type="date" defaultValue={sp.from} className="w-auto" aria-label={t("common.from")} />
           <Input name="to" type="date" defaultValue={sp.to} className="w-auto" aria-label={t("common.to")} />
-          <Button type="submit" variant="secondary">{t("common.filter")}</Button>
-        </form>
+        </FilterForm>
         {rows.length === 0 ? <Empty icon={ScrollText} title={t("audit.empty")} /> : (
           <Table>
             <thead><tr><Th>{t("common.date")}</Th><Th>{t("common.user")}</Th><Th>{t("audit.action")}</Th><Th>{t("audit.object")}</Th><Th>{t("settings.ip")}</Th></tr></thead>

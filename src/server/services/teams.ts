@@ -55,9 +55,18 @@ export async function setLeader(user: CurrentUser, teamId: string, employeeId: s
         .where(and(eq(schema.teams.leaderId, employeeId), ne(schema.teams.id, teamId)));
       if (other) throw new AppError("errors.alreadyLeader");
       await tx.update(schema.employees).set({ role: "LEADER", updatedAt: new Date() }).where(eq(schema.employees.id, employeeId));
+      // Le compte « Employé » du nouveau chef reçoit les droits de chef d'équipe.
+      await tx.update(schema.users).set({ role: "CHEF_EQUIPE", updatedAt: new Date() })
+        .where(and(eq(schema.users.employeeId, employeeId), eq(schema.users.role, "EMPLOYE")));
     }
     if (team.leaderId && team.leaderId !== employeeId) {
       await tx.update(schema.employees).set({ role: "MEMBER", updatedAt: new Date() }).where(eq(schema.employees.id, team.leaderId));
+      // L'ancien chef garde son accès, avec les droits d'un employé (sauf s'il est suppléant ailleurs).
+      const [stillDeputy] = await tx.select({ id: schema.teams.id }).from(schema.teams).where(eq(schema.teams.deputyId, team.leaderId));
+      if (!stillDeputy) {
+        await tx.update(schema.users).set({ role: "EMPLOYE", updatedAt: new Date() })
+          .where(and(eq(schema.users.employeeId, team.leaderId), eq(schema.users.role, "CHEF_EQUIPE")));
+      }
     }
     await tx.update(schema.teams).set({ leaderId: employeeId, updatedAt: new Date() }).where(eq(schema.teams.id, teamId));
     await audit(tx, user, { action: "team.leader", entity: "team", entityId: teamId, before: { leaderId: team.leaderId }, after: { leaderId: employeeId } });

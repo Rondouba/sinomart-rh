@@ -12,13 +12,20 @@
 - Aucune inscription libre ; « mot de passe oublié » crée une demande traitée par un administrateur.
 
 ## Contrôle d'accès
-- Trois profils : chef d'équipe, responsable du personnel, Directeur général.
+- Quatre profils : employé, chef d'équipe, responsable du personnel, Directeur général.
+- Un employé ne voit que son espace : ses demandes, ses repos, ses souhaits de repos et la messagerie. Les pages Personnel et Planning le renvoient vers son espace ; les actions du planning sont réservées à l'encadrement.
+- Désigner un employé chef d'équipe lui donne les droits de chef ; l'ancien chef repasse au profil employé.
 - Chaque page et chaque action serveur vérifie la session et le profil ; masquer un bouton n'est jamais une protection.
 - Un chef d'équipe n'accède qu'à son équipe (et à l'équipe dont il est suppléant pendant la période prévue). Une fiche hors périmètre répond « introuvable ».
 - Avertissements, mises à pied et certificats médicaux : administrateurs uniquement. Dans le planning et le tableau de bord, une mise à pied ou une absence non justifiée apparaît au chef d'équipe comme « Indisponible », sans le motif (RG25).
 - Paramètres sensibles (postes, règles, suppression de la démonstration) : Directeur général uniquement. Le responsable du personnel gère les comptes de chef d'équipe ; les comptes d'administrateur relèvent du Directeur général. Personne ne peut modifier ou désactiver son propre compte, y compris en passant par la fiche employé ; le dernier Directeur général actif ne peut pas être désactivé.
 - Séparation des tâches : un responsable du personnel ne statue pas sur une demande qui le concerne.
 - `/api/health` (région d'exécution et latence de la base) : administrateurs uniquement, répond 404 aux autres.
+
+## Messagerie interne
+- Seuls les membres d'une conversation peuvent la lire ou y écrire ; une conversation inconnue répond « introuvable ».
+- Messages en texte brut (2 000 caractères au plus), affichés sans HTML ; 20 messages par minute et par compte.
+- L'interrogation automatique des nouveaux messages ne prolonge pas la session.
 
 ## Données
 - Requêtes paramétrées (Drizzle ORM) ; validation de toutes les entrées avec Zod.

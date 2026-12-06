@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CalendarCheck, FilePlus2, Paperclip, Pencil, Phone, ShieldAlert, Inbox } from "lucide-react";
-import { assertEmployeeAccess, isAdmin, requireUser, AppError } from "@/server/auth/rbac";
+import { CalendarCheck, FilePlus2, MessagesSquare, Paperclip, Pencil, Phone, ShieldAlert, Inbox } from "lucide-react";
+import { assertEmployeeAccess, isAdmin, isDG, requireUser, AppError } from "@/server/auth/rbac";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/server/db";
 import { getEmployee } from "@/server/services/employees";
 import { employeeDossier } from "@/server/services/discipline";
 import { employeeMonthBalance } from "@/server/services/requests";
@@ -14,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
+import { NewUserDialog } from "@/app/(app)/settings/settings-forms";
 import { DeactivateDialog, DisciplinaryDialog, UnjustifiedDialog } from "@/components/app/employee-actions";
 import { absenceTone, positionLabel, requestTone, statusTone } from "@/components/app/labels";
 import { reactivate } from "@/server/controllers/employees";
@@ -30,9 +33,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const admin = isAdmin(user.role);
   const t = await getTranslations();
   const today = todayNdjamena();
-  const [row, dossier, settings, month] = await Promise.all([
+  const [row, dossier, settings, month, [account]] = await Promise.all([
     getEmployee(id), employeeDossier(id, admin), getSettings(),
     employeeMonthBalance(id, Number(today.slice(0, 4)), Number(today.slice(5, 7))),
+    db.select({ id: schema.users.id, role: schema.users.role, isActive: schema.users.isActive, email: schema.users.email })
+      .from(schema.users).where(eq(schema.users.employeeId, id)),
   ]);
   if (!row) notFound();
   const e = row.e;
@@ -48,8 +53,14 @@ export default async function EmployeePage({ params, searchParams }: { params: P
     <>
       <PageHeader title={`${e.firstName} ${e.lastName}`}
         actions={<>
+          {account?.isActive && account.id !== user.id && (
+            <LinkButton href={`/messages?to=${account.id}`} size="sm" variant="secondary"><MessagesSquare className="h-4 w-4" />{t("messages.writeTo")}</LinkButton>
+          )}
           {e.status !== "LEFT" && <LinkButton href={`/requests/new?employee=${e.id}`} size="sm" variant="soft"><FilePlus2 className="h-4 w-4" />{t("requests.new")}</LinkButton>}
           {admin && e.status !== "LEFT" && <>
+            {/* Accès à l'application : créé ici pour une personne qui n'en a pas encore. */}
+            {!account && <NewUserDialog employees={[]} dg={isDG(user.role)} variant="secondary"
+              fixedEmployee={{ id: e.id, name: `${e.firstName} ${e.lastName}`, isLeader: e.role === "LEADER" }} />}
             <UnjustifiedDialog employeeId={e.id} today={today} />
             <DisciplinaryDialog employeeId={e.id} today={today} />
             <LinkButton href={`/employees/${e.id}/edit`} size="sm" variant="secondary"><Pencil className="h-4 w-4" />{t("common.edit")}</LinkButton>
@@ -158,6 +169,9 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                 [t("employees.emergency"), e.emergencyContact ?? "—"],
                 ...(e.status === "LEFT" ? [[t("employees.exitDate"), fmtDate(e.exitDate)], [t("employees.exitReason"), e.exitReason ?? "—"]] : []),
                 [t("common.updatedAt"), fmtDateTime(e.updatedAt)],
+                ...(admin ? [[t("employees.access"), account
+                  ? `${t(`roles.${account.role}`)} · ${account.email} · ${account.isActive ? t("employees.accountActive") : t("employees.accountDisabled")}`
+                  : t("employees.noAccess")]] : []),
               ].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>)}
             </dl>
           </CardBody>

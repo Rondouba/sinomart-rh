@@ -121,7 +121,7 @@ export async function deactivateEmployee(user: CurrentUser, id: string, exitDate
     const linked = await tx.select().from(schema.users).where(eq(schema.users.employeeId, id));
     for (const u of linked) {
       if (u.id === user.id) throw new AppError("errors.selfAction");
-      if (u.role !== "CHEF_EQUIPE" && !isDG(user.role)) throw new AppError("errors.forbidden");
+      if (u.role !== "CHEF_EQUIPE" && u.role !== "EMPLOYE" && !isDG(user.role)) throw new AppError("errors.forbidden");
       if (u.role === "DIRECTEUR_GENERAL") {
         const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.users)
           .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true), ne(schema.users.id, u.id)));

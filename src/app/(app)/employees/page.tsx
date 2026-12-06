@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Search, Upload, UserPlus, Users } from "lucide-react";
-import { isAdmin, requireUser } from "@/server/auth/rbac";
+import { isAdmin, requireManagerPage } from "@/server/auth/rbac";
 import { listEmployees } from "@/server/services/employees";
 import { listPositions, listTeams } from "@/server/services/teams";
+import { FilterForm } from "@/components/ui/filter-form";
 import { Card } from "@/components/ui/card";
 import { PageHeader, Empty, Avatar } from "@/components/ui/misc";
 import { Input, Select } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { Button, LinkButton } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/button";
 import { Table, Th, Td, Tr } from "@/components/ui/table";
 import { positionLabel, statusTone } from "@/components/app/labels";
 import { initials } from "@/lib/utils";
@@ -20,7 +21,7 @@ export async function generateMetadata() {
 type SP = Promise<{ q?: string; position?: string; team?: string; status?: string }>;
 
 export default async function EmployeesPage({ searchParams }: { searchParams: SP }) {
-  const user = await requireUser();
+  const user = await requireManagerPage();
   const sp = await searchParams;
   const t = await getTranslations();
   const admin = isAdmin(user.role);
@@ -38,7 +39,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: SP
           <LinkButton href="/employees/new"><UserPlus className="h-4 w-4" />{t("employees.new")}</LinkButton>
         </>} />
       <Card>
-        <form className="flex flex-wrap items-end gap-3 border-b border-border p-4" role="search">
+        <FilterForm className="flex flex-wrap items-end gap-3 border-b border-border p-4">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input name="q" defaultValue={sp.q} placeholder={t("employees.searchPlaceholder")} className="ps-9" aria-label={t("common.search")} />
@@ -59,8 +60,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: SP
             <option value="SUSPENDED">{t("employeeStatus.SUSPENDED")}</option>
             <option value="LEFT">{t("employeeStatus.LEFT")}</option>
           </Select>
-          <Button type="submit" variant="secondary">{t("common.filter")}</Button>
-        </form>
+        </FilterForm>
         {rows.length === 0 ? <Empty icon={Users} title={t("employees.empty")} description={t("employees.emptyHint")} /> : (
           <Table>
             <thead><tr>

@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Table><thead><tr><Th>{t("common.user")}</Th><Th>{t("settings.email")}</Th><Th>{t("common.date")}</Th><Th /></tr></thead>
             <tbody>{resets.map((r) => (
               <Tr key={r.id}><Td className="font-medium">{r.displayName ?? "—"}</Td><Td className="text-muted">{r.email}</Td><Td className="tabular text-muted">{fmtDateTime(r.createdAt)}</Td>
-                <Td className="text-end">{r.userId && (dg || r.role === "CHEF_EQUIPE") && <ResetPasswordButton id={r.userId} name={r.displayName ?? r.email} />}</Td></Tr>
+                <Td className="text-end">{r.userId && (dg || r.role === "CHEF_EQUIPE" || r.role === "EMPLOYE") && <ResetPasswordButton id={r.userId} name={r.displayName ?? r.email} />}</Td></Tr>
             ))}</tbody></Table>
         ))}
         {tab === "holidays" && await Holidays()}
@@ -67,11 +67,11 @@ async function Accounts(selfId: string, dg: boolean) {
       <Table>
         <thead><tr><Th>{t("common.user")}</Th><Th>{t("common.role")}</Th><Th>{t("common.team")}</Th><Th>{t("settings.lastLogin")}</Th><Th>{t("common.status")}</Th><Th /></tr></thead>
         <tbody>{users.map((u) => {
-          const manageable = u.id !== selfId && (dg || u.role === "CHEF_EQUIPE");
+          const manageable = u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE");
           return (
             <Tr key={u.id}>
               <Td><span className="font-medium">{u.displayName}</span><span className="block text-xs text-muted">{u.email}</span></Td>
-              <Td><Badge tone={u.role === "CHEF_EQUIPE" ? "neutral" : "primary"}>{t(`roles.${u.role}`)}</Badge></Td>
+              <Td><Badge tone={u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE" ? "neutral" : "primary"}>{t(`roles.${u.role}`)}</Badge></Td>
               <Td>{u.teamName ?? <span className="text-muted">—</span>}</Td>
               <Td className="tabular text-muted">{fmtDateTime(u.lastLoginAt)}</Td>
               <Td className="space-x-1 rtl:space-x-reverse">

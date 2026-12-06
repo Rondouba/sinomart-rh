@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils";
 const Ctx = createContext<{ close: () => void }>({ close: () => {} });
 export const useDialog = () => useContext(Ctx);
 
-export function Dialog({ trigger, title, description, children, size = "md" }: {
+export function Dialog({ trigger, title, description, children, size = "md", defaultOpen = false }: {
   trigger: (open: () => void) => React.ReactNode; title: string; description?: string; children: React.ReactNode; size?: "sm" | "md" | "lg";
+  /** Ouvert dès l'affichage (ex. « Écrire à… » depuis une fiche). */
+  defaultOpen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const t = useTranslations("common");
   const titleId = useId();
   useEffect(() => {

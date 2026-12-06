@@ -17,7 +17,7 @@ export async function newUser(_: ActionResult | null, fd: FormData): Promise<Act
     const user = await actor(ADMINS);
     const v = z.object({
       email: z.string().trim().toLowerCase().email("errors.invalidEmail").max(200),
-      role: z.enum(["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"]),
+      role: z.enum(["EMPLOYE", "CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"]),
       employeeId: z.union([z.literal(""), uuid]).transform((x) => x || null),
       displayName: z.string().trim().max(80).transform((x) => x || null),
     }).parse({ email: fd.get("email"), role: fd.get("role"), employeeId: fd.get("employeeId") ?? "", displayName: fd.get("displayName") ?? "" });

@@ -10,7 +10,7 @@ export async function run<T>(fn: () => Promise<ActionResult<T> | void>): Promise
   try {
     const r = (await fn()) ?? { ok: true };
     // L'interface à jour revient dans la réponse même de l'action : pas de second aller-retour côté client.
-    if (r.ok && !r.redirect) refresh();
+    if (r.ok && !r.redirect && r.refresh !== false) refresh();
     return r;
   } catch (e) {
     unstable_rethrow(e);

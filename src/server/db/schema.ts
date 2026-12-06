@@ -7,7 +7,8 @@ import {
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
-export const roleEnum = pgEnum("role", ["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"]);
+export const roleEnum = pgEnum("role", ["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL", "EMPLOYE"]);
+export const wishStatusEnum = pgEnum("wish_status", ["PENDING", "ACCEPTED", "DECLINED"]);
 export const employeeRoleEnum = pgEnum("employee_role", ["LEADER", "MEMBER"]);
 export const employeeStatusEnum = pgEnum("employee_status", ["ACTIVE", "SUSPENDED", "LEFT"]);
 export const absenceTypeEnum = pgEnum("absence_type", [
@@ -240,6 +241,44 @@ export const auditLogs = pgTable("audit_logs", {
   ip: text("ip"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("audit_created_idx").on(t.createdAt), index("audit_employee_idx").on(t.employeeId)]);
+
+/** Souhaits de jour de repos déposés par un employé, vus par son chef dans le planning. */
+export const restWishes = pgTable("rest_wishes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  note: text("note"),
+  status: wishStatusEnum("status").notNull().default("PENDING"),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  decidedBy: uuid("decided_by").references(() => users.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("rest_wishes_employee_date_uq").on(t.employeeId, t.date), index("rest_wishes_date_idx").on(t.date)]);
+
+/** Messagerie interne : une conversation à deux ou plus. */
+export const conversations = pgTable("conversations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title"),
+  isGroup: boolean("is_group").notNull().default(false),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("conversations_last_idx").on(t.lastMessageAt)]);
+
+export const conversationMembers = pgTable("conversation_members", {
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+  joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.conversationId, t.userId] }), index("conversation_members_user_idx").on(t.userId)]);
+
+export const messages = pgTable("messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  senderId: uuid("sender_id").notNull().references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt), index("messages_sender_idx").on(t.senderId, t.createdAt)]);
 
 export type User = typeof users.$inferSelect;
 export type Employee = typeof employees.$inferSelect;

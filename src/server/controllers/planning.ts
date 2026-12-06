@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { ADMINS, actor } from "@/server/auth/rbac";
+import { ADMINS, actor, MANAGERS } from "@/server/auth/rbac";
 import { isoDate, uuid } from "@/server/validation";
 import { copyPreviousMonth, decideSchedule, saveRestDays, submitSchedule } from "@/server/services/planning";
 import { run, optStr, str } from "./run";
@@ -11,7 +11,7 @@ const ref = (fd: FormData) => monthRef.parse({ teamId: fd.get("teamId"), year: f
 
 export async function saveRest(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor();
+    const user = await actor(MANAGERS);
     const r = ref(fd);
     const raw = JSON.parse(str(fd, "rest") || "{}");
     const rest = z.record(uuid, z.array(isoDate).max(31)).parse(raw);
@@ -22,7 +22,7 @@ export async function saveRest(_: ActionResult | null, fd: FormData): Promise<Ac
 
 export async function submitPlanning(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor();
+    const user = await actor(MANAGERS);
     const r = ref(fd);
     await submitSchedule(user, r.teamId, r.year, r.month);
     return { ok: true, message: "success.scheduleSubmitted" };
@@ -49,7 +49,7 @@ export async function returnPlanning(_: ActionResult | null, fd: FormData): Prom
 
 export async function copyPrevious(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor();
+    const user = await actor(MANAGERS);
     const r = ref(fd);
     await copyPreviousMonth(user, r.teamId, r.year, r.month);
     return { ok: true, message: "success.copied" };

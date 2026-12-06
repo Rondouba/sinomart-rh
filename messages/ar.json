@@ -57,7 +57,9 @@
     "accessDeniedText": "لا يسمح ملفك الشخصي بفتح هذه الصفحة.",
     "number": "رقم",
     "reference": "مرجع",
-    "tabs": "علامات التبويب"
+    "tabs": "علامات التبويب",
+    "back": "رجوع",
+    "seeAll": "عرض الكل"
   },
   "nav": {
     "dashboard": "لوحة القيادة",
@@ -69,12 +71,16 @@
     "reports": "الملخص الشهري",
     "settings": "الإعدادات",
     "audit": "سجل التدقيق",
-    "profile": "ملفي"
+    "profile": "ملفي",
+    "mySpace": "مساحتي",
+    "myRequests": "طلباتي",
+    "messages": "الرسائل"
   },
   "roles": {
     "CHEF_EQUIPE": "رئيس فريق",
     "RESP_PERSONNEL": "مسؤول شؤون الموظفين",
-    "DIRECTEUR_GENERAL": "المدير العام"
+    "DIRECTEUR_GENERAL": "المدير العام",
+    "EMPLOYE": "موظف"
   },
   "employeeRole": {
     "LEADER": "رئيس فريق",
@@ -267,7 +273,11 @@
     "file": "الملف",
     "importRun": "استيراد",
     "importResult": "تم إنشاء {created} · {errors} سطر به أخطاء",
-    "line": "السطر {n}"
+    "line": "السطر {n}",
+    "access": "الوصول إلى التطبيق",
+    "noAccess": "لا يوجد وصول حتى الآن.",
+    "accountActive": "حساب نشط",
+    "accountDisabled": "حساب معطّل"
   },
   "teams": {
     "subtitle": "ينتمي الفريق إلى منصب واحد وله رئيس واحد.",
@@ -419,7 +429,7 @@
     "newAccount": "حساب جديد",
     "newAccountHint": "ستُعرض كلمة مرور مؤقتة مرة واحدة فقط.",
     "linkedEmployee": "ملف الموظف المرتبط",
-    "linkedEmployeeHint": "إلزامي لرئيس الفريق.",
+    "linkedEmployeeHint": "إلزامي للموظف أو رئيس الفريق.",
     "chooseEmployee": "اختر موظفًا",
     "noEmployee": "لا شيء",
     "displayName": "الاسم المعروض",
@@ -460,7 +470,9 @@
       "idleMinutes": "بين 5 و240 دقيقة.",
       "familyEventCapDays": "قانون العمل، المادة 216.",
       "pendingAlertHours": "يُعرض في لوحة القيادة."
-    }
+    },
+    "createAccess": "إنشاء وصول",
+    "createAccessFor": "إنشاء وصول لـ {name}"
   },
   "audit": {
     "subtitle": "عمليات تُسجَّل تلقائيًا؛ لا يمكن تعديل هذا السجل.",
@@ -526,7 +538,10 @@
     "scheduleReturned": "أُعيد جدول {team} ({month}) مع تعليق",
     "passwordReset": "{name} يطلب إعادة تعيين كلمة المرور",
     "deputyAssigned": "أنت نائب لفريق {team} من {from} إلى {to}",
-    "employeeUnavailable": "{name} غير متاح من {from} إلى {to}"
+    "employeeUnavailable": "{name} غير متاح من {from} إلى {to}",
+    "restWishCreated": "يرغب {name} في يوم راحة بتاريخ {date}.",
+    "restWishDeclined": "لم تُقبل رغبتك في الراحة بتاريخ {date}.",
+    "teamRequestCreated": "طلب جديد {number} لـ {name}."
   },
   "success": {
     "saved": "تم حفظ التغييرات.",
@@ -551,7 +566,8 @@
     "passwordReset": "تمت إعادة تعيين كلمة المرور.",
     "demoPurged": "تم حذف البيانات الوهمية.",
     "savedLateWarning": "تم الحفظ. تنبيه: وقائع مضى عليها أكثر من شهر (قانون العمل، المادة 90).",
-    "savedConservatoryWarning": "تم الحفظ. تنبيه: توقيف تحفّظي لأكثر من 8 أيام (قانون العمل، المادة 98)."
+    "savedConservatoryWarning": "تم الحفظ. تنبيه: توقيف تحفّظي لأكثر من 8 أيام (قانون العمل، المادة 98).",
+    "restWishSent": "تم إرسال الرغبة إلى رئيس فريقك."
   },
   "errors": {
     "unexpected": "حدث خطأ غير متوقع. أعد المحاولة.",
@@ -616,6 +632,60 @@
     "outOfRange": "قيمة خارج الحدود.",
     "ownRequest": "يجب أن يعالج طلبًا يخصك مسؤول آخر.",
     "tooFarAhead": "لا يمكن أن يتجاوز تاريخ البداية سنة واحدة من اليوم.",
-    "restInLeave": "هذا اليوم جزء من إجازة موافق عليها: لا يمكن إزالة يوم الراحة."
+    "restInLeave": "هذا اليوم جزء من إجازة موافق عليها: لا يمكن إزالة يوم الراحة.",
+    "tooManyWishes": "لديك بالفعل 10 رغبات قيد الانتظار.",
+    "messageTooLong": "الرسالة طويلة جدًا (2000 حرف كحد أقصى)."
+  },
+  "messages": {
+    "subtitle": "تواصل مع زملائك أو رئيسك أو الإدارة.",
+    "noConversations": "لا توجد محادثات بعد.",
+    "unread": "{n} غير مقروءة",
+    "thread": "المحادثة",
+    "empty": "لا توجد رسائل.",
+    "write": "اكتب رسالة…",
+    "send": "إرسال",
+    "new": "رسالة جديدة",
+    "newHint": "اختر شخصًا أو أكثر.",
+    "to": "المستلمون",
+    "searchPeople": "ابحث عن شخص أو فريق",
+    "nobody": "لا توجد نتائج.",
+    "groupTitle": "اسم المجموعة (اختياري)",
+    "message": "الرسالة",
+    "pick": "اختر محادثة أو اكتب رسالة جديدة.",
+    "writeTo": "مراسلة"
+  },
+  "mySpace": {
+    "noFile": "حسابك غير مرتبط بملف موظف. تواصل مع مسؤول شؤون الموظفين.",
+    "quota": "أيام العمل هذا الشهر",
+    "quotaHint": "دون أيام الراحة والعطل",
+    "rest": "أيام الراحة هذا الشهر",
+    "balance": "رصيد الشهر",
+    "balanceHint": "الحصة ناقص الغيابات",
+    "pending": "طلبات قيد الانتظار",
+    "nextRest": "أيام راحتي القادمة",
+    "nextRestHint": "خلال الأيام الـ14 القادمة حسب الجدول.",
+    "noRest": "لا توجد أيام راحة مخططة في هذه الفترة.",
+    "myRequests": "آخر طلباتي"
+  },
+  "wishes": {
+    "title": "طلب يوم راحة",
+    "hint": "يرى رئيس فريقك رغبتك مباشرة في الجدول ويقرر قبولها.",
+    "date": "التاريخ المرغوب",
+    "note": "رسالة إلى الرئيس",
+    "notePlaceholder": "مثال: موعد إداري",
+    "submit": "إرسال الرغبة",
+    "withdraw": "سحب"
+  },
+  "wishStatus": {
+    "PENDING": "قيد الانتظار",
+    "ACCEPTED": "مقبول",
+    "DECLINED": "غير مقبول"
+  },
+  "planningWishes": {
+    "title": "رغبات الراحة للفريق",
+    "legend": "رغبة في الراحة",
+    "decline": "عدم القبول",
+    "declineTitle": "عدم قبول هذه الرغبة",
+    "declineHint": "سيتم إعلام الموظف. لقبولها، ضع يوم الراحة في الجدول."
   }
 }

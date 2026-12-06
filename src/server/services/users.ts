@@ -19,12 +19,12 @@ export async function listUsers() {
 }
 
 /**
- * Le responsable du personnel ne gère que les comptes de chef d'équipe ; les comptes
+ * Le responsable du personnel gère les comptes de chef d'équipe et d'employé ; les comptes
  * d'administrateur (responsable du personnel, Directeur général) relèvent du Directeur général.
  * Personne ne modifie son propre compte ici.
  */
 export function canManageRole(actorRole: Role, targetRole: Role) {
-  return targetRole === "CHEF_EQUIPE" || isDG(actorRole);
+  return targetRole === "CHEF_EQUIPE" || targetRole === "EMPLOYE" || isDG(actorRole);
 }
 function assertCanManage(actor: CurrentUser, targetRole: Role, targetId?: string) {
   if (targetId && targetId === actor.id) throw new AppError("errors.selfAction");
@@ -33,7 +33,7 @@ function assertCanManage(actor: CurrentUser, targetRole: Role, targetId?: string
 
 export async function createUser(actor: CurrentUser, input: { email: string; role: Role; employeeId: string | null; displayName: string | null }) {
   assertCanManage(actor, input.role);
-  if (input.role === "CHEF_EQUIPE" && !input.employeeId) throw new AppError("errors.employeeRequired");
+  if ((input.role === "CHEF_EQUIPE" || input.role === "EMPLOYE") && !input.employeeId) throw new AppError("errors.employeeRequired");
   let displayName = input.displayName;
   if (input.employeeId) {
     const [emp] = await db.select().from(schema.employees).where(eq(schema.employees.id, input.employeeId));

@@ -57,7 +57,9 @@
     "accessDeniedText": "Su perfil no permite abrir esta página.",
     "number": "N.º",
     "reference": "Ref.",
-    "tabs": "Pestañas"
+    "tabs": "Pestañas",
+    "back": "Volver",
+    "seeAll": "Ver todo"
   },
   "nav": {
     "dashboard": "Panel",
@@ -69,12 +71,16 @@
     "reports": "Resumen mensual",
     "settings": "Configuración",
     "audit": "Registro de auditoría",
-    "profile": "Mi perfil"
+    "profile": "Mi perfil",
+    "mySpace": "Mi espacio",
+    "myRequests": "Mis solicitudes",
+    "messages": "Mensajería"
   },
   "roles": {
     "CHEF_EQUIPE": "Jefe de equipo",
     "RESP_PERSONNEL": "Responsable de personal",
-    "DIRECTEUR_GENERAL": "Director general"
+    "DIRECTEUR_GENERAL": "Director general",
+    "EMPLOYE": "Empleado"
   },
   "employeeRole": {
     "LEADER": "Jefe de equipo",
@@ -267,7 +273,11 @@
     "file": "Archivo",
     "importRun": "Importar",
     "importResult": "{created} creados · {errors} filas con error",
-    "line": "Fila {n}"
+    "line": "Fila {n}",
+    "access": "Acceso a la aplicación",
+    "noAccess": "Todavía sin acceso.",
+    "accountActive": "Cuenta activa",
+    "accountDisabled": "Cuenta desactivada"
   },
   "teams": {
     "subtitle": "Un equipo pertenece a un puesto y tiene un solo jefe.",
@@ -419,7 +429,7 @@
     "newAccount": "Nueva cuenta",
     "newAccountHint": "Se mostrará una contraseña temporal una sola vez.",
     "linkedEmployee": "Expediente de empleado vinculado",
-    "linkedEmployeeHint": "Obligatorio para un jefe de equipo.",
+    "linkedEmployeeHint": "Obligatorio para un empleado o un jefe de equipo.",
     "chooseEmployee": "Elegir un empleado",
     "noEmployee": "Ninguno",
     "displayName": "Nombre visible",
@@ -460,7 +470,9 @@
       "idleMinutes": "Entre 5 y 240 minutos.",
       "familyEventCapDays": "Código del Trabajo, art. 216.",
       "pendingAlertHours": "Se indica en el panel."
-    }
+    },
+    "createAccess": "Crear acceso",
+    "createAccessFor": "Crear acceso para {name}"
   },
   "audit": {
     "subtitle": "Operaciones registradas automáticamente; este registro no se puede modificar.",
@@ -526,7 +538,10 @@
     "scheduleReturned": "Planificación {team} ({month}) devuelta con un comentario",
     "passwordReset": "{name} solicita el restablecimiento de su contraseña",
     "deputyAssigned": "Es usted suplente del equipo {team} del {from} al {to}",
-    "employeeUnavailable": "{name} no está disponible del {from} al {to}"
+    "employeeUnavailable": "{name} no está disponible del {from} al {to}",
+    "restWishCreated": "{name} desea un descanso el {date}.",
+    "restWishDeclined": "Su deseo de descanso del {date} no fue concedido.",
+    "teamRequestCreated": "Nueva solicitud {number} para {name}."
   },
   "success": {
     "saved": "Cambios guardados.",
@@ -551,7 +566,8 @@
     "passwordReset": "Contraseña restablecida.",
     "demoPurged": "Datos ficticios eliminados.",
     "savedLateWarning": "Guardado. Atención: hechos de hace más de un mes (Código del Trabajo, art. 90).",
-    "savedConservatoryWarning": "Guardado. Atención: suspensión cautelar de más de 8 días (Código del Trabajo, art. 98)."
+    "savedConservatoryWarning": "Guardado. Atención: suspensión cautelar de más de 8 días (Código del Trabajo, art. 98).",
+    "restWishSent": "Deseo enviado a su jefe de equipo."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -616,6 +632,60 @@
     "outOfRange": "Valor fuera de los límites.",
     "ownRequest": "Una solicitud que le concierne debe ser tratada por otro responsable.",
     "tooFarAhead": "La fecha de inicio no puede superar un año a partir de hoy.",
-    "restInLeave": "Este día forma parte de un permiso aprobado: no se puede quitar el descanso."
+    "restInLeave": "Este día forma parte de un permiso aprobado: no se puede quitar el descanso.",
+    "tooManyWishes": "Ya tiene 10 deseos pendientes.",
+    "messageTooLong": "Mensaje demasiado largo (2.000 caracteres como máximo)."
+  },
+  "messages": {
+    "subtitle": "Converse con sus colegas, su jefe o la dirección.",
+    "noConversations": "Aún no hay conversaciones.",
+    "unread": "{n} sin leer",
+    "thread": "Conversación",
+    "empty": "Sin mensajes.",
+    "write": "Escribir un mensaje…",
+    "send": "Enviar",
+    "new": "Nuevo mensaje",
+    "newHint": "Elija una o varias personas.",
+    "to": "Destinatarios",
+    "searchPeople": "Buscar una persona o un equipo",
+    "nobody": "Sin coincidencias.",
+    "groupTitle": "Nombre del grupo (opcional)",
+    "message": "Mensaje",
+    "pick": "Elija una conversación o escriba un nuevo mensaje.",
+    "writeTo": "Escribir"
+  },
+  "mySpace": {
+    "noFile": "Su cuenta no está vinculada a ninguna ficha de empleado. Contacte con personal.",
+    "quota": "Días a trabajar este mes",
+    "quotaHint": "Sin descansos ni festivos",
+    "rest": "Días de descanso este mes",
+    "balance": "Saldo del mes",
+    "balanceHint": "Cuota menos ausencias",
+    "pending": "Solicitudes pendientes",
+    "nextRest": "Mis próximos descansos",
+    "nextRestHint": "En los próximos 14 días, según el planning.",
+    "noRest": "Ningún descanso previsto en este periodo.",
+    "myRequests": "Mis últimas solicitudes"
+  },
+  "wishes": {
+    "title": "Pedir un día de descanso",
+    "hint": "Su jefe de equipo ve su deseo directamente en el planning y decide si lo concede.",
+    "date": "Fecha deseada",
+    "note": "Mensaje para el jefe",
+    "notePlaceholder": "Ej.: cita administrativa",
+    "submit": "Enviar el deseo",
+    "withdraw": "Retirar"
+  },
+  "wishStatus": {
+    "PENDING": "Pendiente",
+    "ACCEPTED": "Concedido",
+    "DECLINED": "No concedido"
+  },
+  "planningWishes": {
+    "title": "Deseos de descanso del equipo",
+    "legend": "Deseo de descanso",
+    "decline": "No conceder",
+    "declineTitle": "No conceder este deseo",
+    "declineHint": "Se avisará al empleado. Para concederlo, basta con marcar el descanso en la cuadrícula."
   }
 }

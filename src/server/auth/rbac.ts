@@ -22,6 +22,13 @@ export async function requireUser(opts: { allowMustChange?: boolean } = {}): Pro
   if (user.mustChangePassword && !opts.allowMustChange) redirect("/change-password");
   return user;
 }
+/** Pages d'encadrement (personnel, planning) : un simple employé est renvoyé vers son espace. */
+export async function requireManagerPage() {
+  const user = await requireUser();
+  if (user.role === "EMPLOYE") redirect("/dashboard");
+  return user;
+}
+export const MANAGERS: Role[] = ["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"];
 export async function requireAdminPage() {
   const user = await requireUser();
   if (!isAdmin(user.role)) redirect("/access-denied");

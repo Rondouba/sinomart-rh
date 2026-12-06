@@ -57,7 +57,9 @@
     "accessDeniedText": "Your profile does not allow you to open this page.",
     "number": "No.",
     "reference": "Ref.",
-    "tabs": "Tabs"
+    "tabs": "Tabs",
+    "back": "Back",
+    "seeAll": "See all"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -69,12 +71,16 @@
     "reports": "Monthly summary",
     "settings": "Settings",
     "audit": "Audit log",
-    "profile": "My profile"
+    "profile": "My profile",
+    "mySpace": "My space",
+    "myRequests": "My requests",
+    "messages": "Messages"
   },
   "roles": {
     "CHEF_EQUIPE": "Team leader",
     "RESP_PERSONNEL": "HR manager",
-    "DIRECTEUR_GENERAL": "General manager"
+    "DIRECTEUR_GENERAL": "General manager",
+    "EMPLOYE": "Employee"
   },
   "employeeRole": {
     "LEADER": "Team leader",
@@ -267,7 +273,11 @@
     "file": "File",
     "importRun": "Import",
     "importResult": "{created} created · {errors} rows with errors",
-    "line": "Row {n}"
+    "line": "Row {n}",
+    "access": "Application access",
+    "noAccess": "No access yet.",
+    "accountActive": "Active account",
+    "accountDisabled": "Disabled account"
   },
   "teams": {
     "subtitle": "A team belongs to one position and has a single leader.",
@@ -419,7 +429,7 @@
     "newAccount": "New account",
     "newAccountHint": "A temporary password will be shown only once.",
     "linkedEmployee": "Linked employee file",
-    "linkedEmployeeHint": "Required for a team leader.",
+    "linkedEmployeeHint": "Required for an employee or a team leader.",
     "chooseEmployee": "Choose an employee",
     "noEmployee": "None",
     "displayName": "Display name",
@@ -460,7 +470,9 @@
       "idleMinutes": "Between 5 and 240 minutes.",
       "familyEventCapDays": "Labour Code, art. 216.",
       "pendingAlertHours": "Shown on the dashboard."
-    }
+    },
+    "createAccess": "Create access",
+    "createAccessFor": "Create access for {name}"
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -526,7 +538,10 @@
     "scheduleReturned": "Schedule {team} ({month}) sent back with a comment",
     "passwordReset": "{name} requests a password reset",
     "deputyAssigned": "You are deputy of team {team} from {from} to {to}",
-    "employeeUnavailable": "{name} is unavailable from {from} to {to}"
+    "employeeUnavailable": "{name} is unavailable from {from} to {to}",
+    "restWishCreated": "{name} would like a rest day on {date}.",
+    "restWishDeclined": "Your rest-day wish for {date} was not granted.",
+    "teamRequestCreated": "New request {number} for {name}."
   },
   "success": {
     "saved": "Changes saved.",
@@ -551,7 +566,8 @@
     "passwordReset": "Password reset.",
     "demoPurged": "Sample data deleted.",
     "savedLateWarning": "Saved. Note: facts older than one month (Labour Code, art. 90).",
-    "savedConservatoryWarning": "Saved. Note: precautionary suspension longer than 8 days (Labour Code, art. 98)."
+    "savedConservatoryWarning": "Saved. Note: precautionary suspension longer than 8 days (Labour Code, art. 98).",
+    "restWishSent": "Wish sent to your team leader."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -616,6 +632,60 @@
     "outOfRange": "Value out of range.",
     "ownRequest": "A request concerning you must be handled by another manager.",
     "tooFarAhead": "The start date cannot be more than one year from today.",
-    "restInLeave": "This day is part of an approved leave: the rest day cannot be removed."
+    "restInLeave": "This day is part of an approved leave: the rest day cannot be removed.",
+    "tooManyWishes": "You already have 10 pending wishes.",
+    "messageTooLong": "Message too long (2,000 characters maximum)."
+  },
+  "messages": {
+    "subtitle": "Talk with colleagues, your team leader or management.",
+    "noConversations": "No conversations yet.",
+    "unread": "{n} unread",
+    "thread": "Conversation",
+    "empty": "No messages.",
+    "write": "Write a message…",
+    "send": "Send",
+    "new": "New message",
+    "newHint": "Choose one or more people.",
+    "to": "Recipients",
+    "searchPeople": "Search for a person or team",
+    "nobody": "No match.",
+    "groupTitle": "Group name (optional)",
+    "message": "Message",
+    "pick": "Pick a conversation or write a new message.",
+    "writeTo": "Message"
+  },
+  "mySpace": {
+    "noFile": "Your account is not linked to an employee record. Contact HR.",
+    "quota": "Days to work this month",
+    "quotaHint": "Excluding rest days and holidays",
+    "rest": "Rest days this month",
+    "balance": "Month balance",
+    "balanceHint": "Quota minus absences",
+    "pending": "Pending requests",
+    "nextRest": "My next rest days",
+    "nextRestHint": "Over the next 14 days, from the schedule.",
+    "noRest": "No rest day planned in this period.",
+    "myRequests": "My latest requests"
+  },
+  "wishes": {
+    "title": "Request a rest day",
+    "hint": "Your team leader sees your wish directly in the schedule and decides whether to grant it.",
+    "date": "Preferred date",
+    "note": "Note for the team leader",
+    "notePlaceholder": "E.g. administrative appointment",
+    "submit": "Send the wish",
+    "withdraw": "Withdraw"
+  },
+  "wishStatus": {
+    "PENDING": "Pending",
+    "ACCEPTED": "Granted",
+    "DECLINED": "Not granted"
+  },
+  "planningWishes": {
+    "title": "Team rest-day wishes",
+    "legend": "Rest-day wish",
+    "decline": "Decline",
+    "declineTitle": "Decline this wish",
+    "declineHint": "The employee will be notified. To grant it, simply set the rest day in the grid."
   }
 }

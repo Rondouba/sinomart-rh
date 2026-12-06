@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { CalendarDays } from "lucide-react";
-import { isAdmin, requireUser } from "@/server/auth/rbac";
+import { isAdmin, requireManagerPage } from "@/server/auth/rbac";
 import { getPlanning, teamsForPlanning } from "@/server/services/planning";
 import { shiftMonth, todayNdjamena } from "@/server/services/rules";
 import { Card } from "@/components/ui/card";
@@ -14,7 +14,7 @@ export async function generateMetadata() {
 }
 
 export default async function PlanningPage({ searchParams }: { searchParams: Promise<{ team?: string; month?: string }> }) {
-  const user = await requireUser();
+  const user = await requireManagerPage();
   const t = await getTranslations();
   const sp = await searchParams;
   const teams = await teamsForPlanning(user);

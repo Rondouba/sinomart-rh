@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AlertTriangle, CalendarOff, CheckCircle2, ClipboardList, UserCheck, Users, ChevronRight, PartyPopper } from "lucide-react";
 import { requireUser, isAdmin } from "@/server/auth/rbac";
 import { dashboardData } from "@/server/services/dashboard";
+import { MySpace } from "./my-space";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader, Stat, Empty, Alert } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ export async function generateMetadata() {
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  if (user.role === "EMPLOYE") return <MySpace user={user} />;
   const t = await getTranslations();
   const d = await dashboardData(user);
   const admin = isAdmin(user.role);

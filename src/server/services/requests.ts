@@ -6,7 +6,7 @@ import { AppError, assertEmployeeAccess, getScope, isAdmin, isDG } from "@/serve
 import type { CurrentUser } from "@/server/auth/session";
 import type { AbsenceType } from "@/server/db/schema";
 import { audit } from "./audit";
-import { notifyAdmins, notifyUsers } from "./notifications";
+import { notifyAdmins, notifyUsers, teamLeaderUserIds } from "./notifications";
 import { getSettings } from "./settings";
 import { saveAttachment } from "./attachments";
 import { holidaysOffBetween, restDaysFor } from "./calendar-data";
@@ -92,6 +92,11 @@ export async function createRequest(user: CurrentUser, input: NewRequest) {
     }).returning();
     await notifyAdmins(tx, isRegularization ? "regularizationCreated" : "requestCreated",
       { number, name: `${emp.firstName} ${emp.lastName}` }, "/approvals", user.id);
+    // Le chef de l'équipe voit aussitôt la demande déposée par un membre (ou saisie pour lui).
+    if (emp.teamId) {
+      const leaders = (await teamLeaderUserIds(tx, emp.teamId)).filter((id) => id !== user.id);
+      await notifyUsers(tx, leaders, "teamRequestCreated", { number, name: `${emp.firstName} ${emp.lastName}` }, `/requests?focus=${row.id}`);
+    }
     await audit(tx, user, { action: "request.create", entity: "request", entityId: row.id, employeeId: emp.id, after: row });
     return row;
   });
@@ -173,7 +178,9 @@ export async function listRequests(user: CurrentUser, f: { status?: string; empl
   const scope = await getScope(user);
   const where: SQL[] = [];
   if (!scope.all) {
+    // Ses propres demandes (y compris celles saisies pour soi par le chef), plus celles de ses équipes.
     const ors: SQL[] = [eq(schema.requests.requestedBy, user.id)];
+    if (user.employeeId) ors.push(eq(schema.requests.employeeId, user.employeeId));
     if (scope.teamIds.length) ors.push(inArray(schema.employees.teamId, scope.teamIds));
     where.push(or(...ors)!);
   }
