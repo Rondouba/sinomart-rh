@@ -61,6 +61,8 @@ Développement : `npm run dev`. Contrôles : `npm run lint`, `npm test`, `node s
 | `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Premier compte Directeur général, créé s'il n'existe aucun compte ; mot de passe à changer à la première connexion |
 | `DATABASE_URL_UNPOOLED` | Connexion directe utilisée par les migrations (fournie par l'intégration Neon) |
 | `SEED_DEMO` / `DEMO_PASSWORD` | Données fictives de démonstration et comptes de démonstration ; supprimables depuis Paramètres › Démonstration. Ignoré en production sauf `SEED_DEMO_IN_PRODUCTION=true` |
+| `APP_SECRET` | Clé de chiffrement des mots de passe provisoires (recommandée) |
+| `AUTO_STAFF_ACCOUNTS` | `false` pour ne pas créer automatiquement les accès du personnel au déploiement |
 | `ALLOW_PREVIEW_MIGRATE` | Autorise la migration pendant un déploiement de prévisualisation (avec une branche Neon dédiée seulement) |
 
 ## Déploiement (Vercel)

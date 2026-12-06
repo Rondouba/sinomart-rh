@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(!employee ? [{ href: "/planning", label: t("nav.planning"), icon: "planning" } as NavItem] : []),
     { href: "/requests", label: employee ? t("nav.myRequests") : t("nav.requests"), icon: "requests" },
     { href: "/messages", label: t("nav.messages"), icon: "messages", badge: unreadMessages },
+    ...(!employee ? [{ href: "/presence", label: t("nav.presence"), icon: "presence" } as NavItem] : []),
     ...(admin ? [
       { href: "/approvals", label: t("nav.approvals"), icon: "approvals", badge: pending } as NavItem,
       { href: "/reports", label: t("nav.reports"), icon: "reports" } as NavItem,
@@ -31,7 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ] : []),
   ];
   return (
-    <AppShell nav={nav} user={{ name: user.displayName, email: user.email, role: t(`roles.${user.role}`) }} unread={unread}>
+    <AppShell nav={nav} user={{ name: user.displayName, email: user.email, role: t(`roles.${user.role}`) }} unread={unread}
+      status={{ value: user.presenceStatus, note: user.presenceNote, canNotifyLeader: Boolean(user.employeeId) }}>
       {children}
     </AppShell>
   );

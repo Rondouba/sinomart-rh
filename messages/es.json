@@ -75,7 +75,8 @@
     "profile": "Mi perfil",
     "mySpace": "Mi espacio",
     "myRequests": "Mis solicitudes",
-    "messages": "Mensajería"
+    "messages": "Mensajería",
+    "presence": "Presencia"
   },
   "roles": {
     "CHEF_EQUIPE": "Jefe de equipo",
@@ -436,7 +437,7 @@
     "reset": "Restablecer",
     "resetTitle": "Restablecer la contraseña de {name}",
     "resetHint": "Se generará una contraseña temporal; las sesiones abiertas se cerrarán.",
-    "tempTitle": "Contraseña temporal",
+    "tempTitle": "Contraseña provisional de {name}",
     "tempText": "Entréguela en mano. No volverá a mostrarse; la persona deberá cambiarla en su primer acceso.",
     "copy": "Copiar",
     "copied": "Copiada",
@@ -484,7 +485,14 @@
     "tempPassword": "Contraseña provisional",
     "role": "Rol",
     "print": "Imprimir",
-    "downloadList": "Descargar (Excel)"
+    "downloadList": "Descargar (Excel)",
+    "pendingTitle": "Credenciales por entregar",
+    "pendingHint": "Cuentas cuya contraseña provisional aún no se ha cambiado.",
+    "pendingButton": "Credenciales por entregar ({n})",
+    "pendingExplain": "La lista muestra el identificador y la contraseña provisional de cada persona que aún no ha iniciado sesión. La consulta queda registrada en el registro de auditoría.",
+    "pendingShow": "Mostrar la lista",
+    "tempHint": "Válida hasta su primer acceso, en el que deberá cambiarla. La consulta queda registrada en el registro de auditoría.",
+    "tempShow": "Ver la contraseña"
   },
   "audit": {
     "subtitle": "Operaciones registradas automáticamente; este registro no se puede modificar.",
@@ -581,7 +589,9 @@
     "savedConservatoryWarning": "Guardado. Atención: suspensión cautelar de más de 8 días (Código del Trabajo, art. 98).",
     "restWishSent": "Deseo enviado a su jefe de equipo.",
     "accountsCreated": "Cuentas creadas: entregue a cada uno sus credenciales.",
-    "noMissingAccount": "Todo el personal activo ya tiene acceso."
+    "noMissingAccount": "Todo el personal activo ya tiene acceso.",
+    "statusSaved": "Estado actualizado.",
+    "statusSentToo": "Estado actualizado y mensaje enviado."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -650,7 +660,8 @@
     "tooManyWishes": "Ya tiene 10 deseos pendientes.",
     "messageTooLong": "Mensaje demasiado largo (2.000 caracteres como máximo).",
     "fileTypeMessage": "Formato no admitido: PDF, imagen (JPG, PNG, WebP), Word, Excel o PowerPoint.",
-    "tooManyFiles": "3 archivos como máximo por mensaje."
+    "tooManyFiles": "3 archivos como máximo por mensaje.",
+    "noTempPassword": "No hay contraseña provisional disponible: use «Restablecer»."
   },
   "messages": {
     "subtitle": "Converse con sus colegas, su jefe o la dirección.",
@@ -708,5 +719,46 @@
     "decline": "No conceder",
     "declineTitle": "No conceder este deseo",
     "declineHint": "Se avisará al empleado. Para concederlo, basta con marcar el descanso en la cuadrícula."
+  },
+  "presence": {
+    "online": "En línea",
+    "offline": "Desconectado",
+    "seenAgo": "Visto hace {n} {unit, select, minutes {min} hours {h} other {d}}",
+    "status": {
+      "AVAILABLE": "Disponible",
+      "MEETING": "En reunión",
+      "MISSION": "De viaje",
+      "ABSENT": "Ausente"
+    },
+    "myStatus": "Mi estado",
+    "myStatusHint": "Indique su disponibilidad. Sus colegas pueden ver su estado.",
+    "note": "Precisión",
+    "noteHint": "Opcional, por ejemplo hasta cuándo.",
+    "notePlaceholder": "Ej.: vuelvo mañana a las 8",
+    "notifyTitle": "Avisar por mensaje",
+    "notifyLeader": "Mi jefe de equipo",
+    "notifyManagement": "La dirección (responsable de personal y DG)",
+    "messageLabel": "Mensaje enviado",
+    "messageFor": {
+      "AVAILABLE": "Hola, estoy disponible de nuevo.",
+      "MEETING": "Hola, estoy en una reunión.",
+      "MISSION": "Hola, estoy de viaje.",
+      "ABSENT": "Hola, les informo de que estaré ausente."
+    },
+    "pageHint": "Quién está conectado ahora, quién se ha declarado ausente y la última conexión de cada uno.",
+    "accounts": "Cuentas activas",
+    "onlineNow": "En línea ahora",
+    "offlineNow": "Desconectados",
+    "declaredAway": "No disponibles declarados",
+    "filter": {
+      "all": "Todos",
+      "online": "En línea",
+      "offline": "Desconectados",
+      "away": "No disponibles"
+    },
+    "state": "Presencia",
+    "since": "Desde el {at}",
+    "neverLogged": "Nunca conectado",
+    "nobody": "Nadie en esta categoría."
   }
 }

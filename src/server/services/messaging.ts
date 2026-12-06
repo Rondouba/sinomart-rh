@@ -56,7 +56,8 @@ export async function getMessageFile(user: CurrentUser, fileId: string) {
 
 /** Annuaire : tous les comptes actifs, pour écrire à n'importe quel collègue. */
 export function directory(user: CurrentUser) {
-  return db.select({ id: schema.users.id, name: schema.users.displayName, role: schema.users.role, team: schema.teams.name })
+  return db.select({ id: schema.users.id, name: schema.users.displayName, role: schema.users.role, team: schema.teams.name,
+    lastSeenAt: schema.users.lastSeenAt, status: schema.users.presenceStatus })
     .from(schema.users)
     .leftJoin(schema.employees, eq(schema.employees.id, schema.users.employeeId))
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
@@ -81,7 +82,7 @@ export async function listConversations(user: CurrentUser) {
   if (!mine.length) return [];
   const ids = mine.map((c) => c.id);
   const [members, last, unread] = await Promise.all([
-    db.select({ conversationId: cm.conversationId, userId: cm.userId, name: schema.users.displayName })
+    db.select({ conversationId: cm.conversationId, userId: cm.userId, name: schema.users.displayName, lastSeenAt: schema.users.lastSeenAt, status: schema.users.presenceStatus })
       .from(cm).innerJoin(schema.users, eq(schema.users.id, cm.userId)).where(inArray(cm.conversationId, ids)),
     db.selectDistinctOn([msg.conversationId], { conversationId: msg.conversationId, body: msg.body, senderId: msg.senderId, createdAt: msg.createdAt })
       .from(msg).where(inArray(msg.conversationId, ids)).orderBy(msg.conversationId, desc(msg.createdAt)),
@@ -91,12 +92,16 @@ export async function listConversations(user: CurrentUser) {
       .groupBy(msg.conversationId),
   ]);
   return mine.map((c) => {
-    const others = members.filter((m) => m.conversationId === c.id && m.userId !== user.id).map((m) => m.name);
+    const otherRows = members.filter((m) => m.conversationId === c.id && m.userId !== user.id);
+    const others = otherRows.map((m) => m.name);
+    // Présence affichée pour une conversation à deux.
+    const peer = !c.isGroup && otherRows.length === 1 ? { lastSeenAt: otherRows[0].lastSeenAt?.toISOString() ?? null, status: otherRows[0].status } : null;
     const l = last.find((x) => x.conversationId === c.id);
     return {
       id: c.id, title: c.title || others.join(", ") || "—", isGroup: c.isGroup, lastMessageAt: c.lastMessageAt.toISOString(),
       preview: l ? (l.senderId === user.id ? "→ " : "") + l.body.slice(0, 90) : "",
       fileOnly: Boolean(l && !l.body),
+      peer,
       unread: unread.find((u) => u.conversationId === c.id)?.n ?? 0,
     };
   });
@@ -124,7 +129,8 @@ export async function conversationInfo(user: CurrentUser, conversationId: string
   await assertMember(user.id, conversationId);
   const [[conv], members] = await Promise.all([
     db.select().from(schema.conversations).where(eq(schema.conversations.id, conversationId)),
-    db.select({ id: schema.users.id, name: schema.users.displayName, role: schema.users.role })
+    db.select({ id: schema.users.id, name: schema.users.displayName, role: schema.users.role, lastSeenAt: schema.users.lastSeenAt,
+      status: schema.users.presenceStatus, note: schema.users.presenceNote })
       .from(cm).innerJoin(schema.users, eq(schema.users.id, cm.userId)).where(eq(cm.conversationId, conversationId)),
   ]);
   const others = members.filter((m) => m.id !== user.id);

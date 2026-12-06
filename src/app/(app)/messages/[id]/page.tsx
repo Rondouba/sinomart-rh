@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { AppError, requireUser } from "@/server/auth/rbac";
 import { conversationInfo, directory, getThread, listConversations } from "@/server/services/messaging";
 import { PageHeader } from "@/components/ui/misc";
+import { PresenceLabel } from "@/components/app/presence";
 import { ConversationList } from "../conversation-list";
 import { MessagesShell } from "../layout-shell";
 import { NewConversationButton } from "../new-conversation";
@@ -31,7 +32,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           </Link>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold">{info.title}</h2>
-            <p className="truncate text-xs text-muted">{info.members.filter((m) => m.id !== user.id).map((m) => `${m.name} (${t(`roles.${m.role}`)})`).join(", ")}</p>
+            {(() => {
+              const others = info.members.filter((m) => m.id !== user.id);
+              return others.length === 1
+                ? <PresenceLabel lastSeenAt={others[0].lastSeenAt} status={others[0].status} note={others[0].note} />
+                : <p className="truncate text-xs text-muted">{others.map((m) => `${m.name} (${t(`roles.${m.role}`)})`).join(", ")}</p>;
+            })()}
           </div>
         </header>
         <Thread key={id} conversationId={id} meId={user.id} initial={messages} />

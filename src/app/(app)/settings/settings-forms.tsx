@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, KeyRound, UserPlus } from "lucide-react";
+import { Copy, Eye, KeyRound, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
 import { Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
-import { createAllAccess, newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+import { createAllAccess, exportPendingAccess, showTempPassword, newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
 
 function TempPassword({ password }: { password: string }) {
   const t = useTranslations("settings");
@@ -150,12 +150,28 @@ function BulkAccessBody() {
   const t = useTranslations();
   const { close } = useDialog();
   const [rows, setRows] = useState<Access[] | null>(null);
-  if (rows) {
+  if (rows) return <AccessList rows={rows} />;
+  return (
+    <ActionForm action={createAllAccess} onSuccess={(r) => setRows(((r as { data?: Access[] }).data) ?? [])} className="flex flex-col gap-4">
+      <p className="text-sm text-muted">{t("settings.bulkExplain")}</p>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
+        <SubmitButton>{t("settings.bulkConfirm")}</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}
+
+function AccessList({ rows }: { rows: Access[] }) {
+  const t = useTranslations();
+  const { close } = useDialog();
+  {
+    // Liste affichée une fois (création groupée ou identifiants en attente).
     // Fichier CSV (séparateur « ; » et BOM UTF-8) : s'ouvre directement dans Excel avec les accents.
     const download = () => {
       const head = [t("employees.matricule"), t("common.name"), t("common.team"), t("settings.role"), t("settings.login"), t("settings.tempPassword")];
       const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-      const csv = "﻿" + [head, ...rows.map((r) => [r.matricule, r.name, r.team ?? "", t(`roles.${r.role}`), r.login, r.password])]
+      const csv = "\uFEFF" + [head, ...rows.map((r) => [r.matricule, r.name, r.team ?? "", t(`roles.${r.role}`), r.login, r.password])]
         .map((l) => l.map(esc).join(";")).join("\r\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -189,13 +205,50 @@ function BulkAccessBody() {
       </div>
     );
   }
+}
+
+/** Liste à remettre : identifiants et mots de passe provisoires des comptes qui ne les ont pas encore changés. */
+export function PendingAccessDialog({ count }: { count: number }) {
+  const t = useTranslations();
   return (
-    <ActionForm action={createAllAccess} onSuccess={(r) => setRows(((r as { data?: Access[] }).data) ?? [])} className="flex flex-col gap-4">
-      <p className="text-sm text-muted">{t("settings.bulkExplain")}</p>
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
-        <SubmitButton>{t("settings.bulkConfirm")}</SubmitButton>
-      </div>
+    <Dialog size="lg" title={t("settings.pendingTitle")} description={t("settings.pendingHint")}
+      trigger={(open) => <button type="button" onClick={open} disabled={count === 0} className={buttonClass("secondary")}><KeyRound className="h-4 w-4" />{t("settings.pendingButton", { n: count })}</button>}>
+      <PendingBody />
+    </Dialog>
+  );
+}
+function PendingBody() {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [rows, setRows] = useState<Access[] | null>(null);
+  if (rows) return <AccessList rows={rows} />;
+  return (
+    <ActionForm action={exportPendingAccess} onSuccess={(r) => setRows(((r as { data?: Access[] }).data) ?? [])} className="flex flex-col gap-4" silent>
+      <p className="text-sm text-muted">{t("settings.pendingExplain")}</p>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>{t("common.cancel")}</Button><SubmitButton>{t("settings.pendingShow")}</SubmitButton></div>
+    </ActionForm>
+  );
+}
+
+/** Mot de passe provisoire d'un compte, tant que la personne ne l'a pas changé. */
+export function ShowTempPasswordButton({ id, name }: { id: string; name: string }) {
+  const t = useTranslations();
+  return (
+    <Dialog size="sm" title={t("settings.tempTitle", { name })} description={t("settings.tempHint")}
+      trigger={(open) => <button type="button" onClick={open} className={buttonClass("ghost", "sm")}><Eye className="h-4 w-4" />{t("settings.tempShow")}</button>}>
+      <TempBody id={id} />
+    </Dialog>
+  );
+}
+function TempBody({ id }: { id: string }) {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [pwd, setPwd] = useState<string | null>(null);
+  if (pwd) return <TempPassword password={pwd} />;
+  return (
+    <ActionForm action={showTempPassword} onSuccess={(r) => setPwd((r as { data?: string }).data ?? null)} className="flex justify-end gap-2" silent>
+      <input type="hidden" name="id" value={id} />
+      <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button><SubmitButton>{t("settings.tempShow")}</SubmitButton>
     </ActionForm>
   );
 }

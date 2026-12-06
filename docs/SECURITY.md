@@ -13,7 +13,9 @@
 
 ## Contrôle d'accès
 - Quatre profils : employé, chef d'équipe, responsable du personnel, Directeur général.
-- Connexion par e-mail ou par matricule. La création groupée des accès donne à chacun un mot de passe provisoire, affiché une seule fois et à changer à la première connexion.
+- Connexion par e-mail ou par matricule. Chaque employé actif reçoit automatiquement un accès (au déploiement, à la création de sa fiche, à l'import), avec un mot de passe provisoire à changer à la première connexion.
+- Le mot de passe provisoire est conservé chiffré (AES-256-GCM, clé tirée de `APP_SECRET` ou de `DATABASE_URL`, jamais stockée en base) uniquement jusqu'au premier changement ; les administrateurs peuvent le consulter pour le remettre, et chaque consultation est inscrite au journal d'audit.
+- Présence : « en ligne » si une page a donné signe de vie depuis moins de 2 min 30 ; la déconnexion rend aussitôt « hors ligne ». Les signaux de présence ne prolongent pas la session.
 - Un employé ne voit que son espace : ses demandes, ses repos, ses souhaits de repos et la messagerie. Les pages Personnel et Planning le renvoient vers son espace ; les actions du planning sont réservées à l'encadrement.
 - Désigner un employé chef d'équipe lui donne les droits de chef ; l'ancien chef repasse au profil employé.
 - Chaque page et chaque action serveur vérifie la session et le profil ; masquer un bouton n'est jamais une protection.

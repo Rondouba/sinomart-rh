@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  Activity,
   MessagesSquare,
   LayoutDashboard, Users, Network, CalendarDays, FileText, CheckSquare, BarChart3, Settings, ScrollText, Menu, X, LogOut, UserRound,
 } from "lucide-react";
@@ -11,13 +12,15 @@ import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
+import { StatusMenu } from "./status-menu";
 import { NotificationBell } from "./notification-bell";
 import { logout } from "@/server/controllers/auth";
 
-const ICONS = { messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
+const ICONS = { presence: Activity, messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
-export function AppShell({ nav, user, unread, children }: {
+export function AppShell({ nav, user, unread, children, status }: {
+  status?: { value: string; note: string | null; canNotifyLeader: boolean };
   nav: NavItem[]; user: { name: string; email: string; role: string }; unread: number; children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -103,6 +106,7 @@ export function AppShell({ nav, user, unread, children }: {
         </button>
         <Link href="/dashboard" onClick={onNav("/dashboard")} className="lg:hidden" aria-label="Sinomart RH"><Brand variant="mark" /></Link>
         <div className="ms-auto flex items-center gap-1">
+          {status && <StatusMenu status={status.value} note={status.note} canNotifyLeader={status.canNotifyLeader} />}
           <LanguageSwitcher />
           <ThemeToggle />
           <NotificationBell initialUnread={unread} />

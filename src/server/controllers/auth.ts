@@ -84,7 +84,11 @@ export async function login(_: ActionResult | null, fd: FormData): Promise<Actio
 
 export async function logout(): Promise<void> {
   const user = await getCurrentUser();
-  if (user) await audit(db, user, { action: "auth.logout", entity: "user", entityId: user.id });
+  if (user) {
+    await audit(db, user, { action: "auth.logout", entity: "user", entityId: user.id });
+    // Déconnexion explicite : la personne apparaît aussitôt « hors ligne ».
+    await db.update(schema.users).set({ lastSeenAt: null }).where(eq(schema.users.id, user.id));
+  }
   await destroySession();
   redirect("/login");
 }
@@ -117,7 +121,7 @@ export async function changePassword(_: ActionResult | null, fd: FormData): Prom
       return { ok: false, error: "errors.currentPasswordWrong", fields: { current: "errors.currentPasswordWrong" } };
     }
     if (v.current === v.next) return { ok: false, error: "errors.passwordSame", fields: { next: "errors.passwordSame" } };
-    await db.update(schema.users).set({ passwordHash: await hashPassword(v.next), mustChangePassword: false, failedAttempts: 0, updatedAt: new Date() })
+    await db.update(schema.users).set({ passwordHash: await hashPassword(v.next), mustChangePassword: false, failedAttempts: 0, tempPasswordEnc: null, updatedAt: new Date() })
       .where(eq(schema.users.id, user.id));
     // Toutes les sessions du compte sont fermées, puis une nouvelle est ouverte (nouveau jeton).
     await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));

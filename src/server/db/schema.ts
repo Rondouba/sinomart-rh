@@ -8,6 +8,7 @@ import {
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 export const roleEnum = pgEnum("role", ["CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL", "EMPLOYE"]);
+export const presenceStatusEnum = pgEnum("presence_status", ["AVAILABLE", "MEETING", "MISSION", "ABSENT"]);
 export const wishStatusEnum = pgEnum("wish_status", ["PENDING", "ACCEPTED", "DECLINED"]);
 export const employeeRoleEnum = pgEnum("employee_role", ["LEADER", "MEMBER"]);
 export const employeeStatusEnum = pgEnum("employee_status", ["ACTIVE", "SUSPENDED", "LEFT"]);
@@ -87,6 +88,14 @@ export const users = pgTable("users", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   locale: text("locale"),
+  /** Dernier signe d'activité (page ouverte) : sert à l'indicateur « en ligne ». */
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** Statut déclaré par la personne (disponible, en réunion, en déplacement, absent) et message libre. */
+  presenceStatus: presenceStatusEnum("presence_status").notNull().default("AVAILABLE"),
+  presenceNote: text("presence_note"),
+  presenceUpdatedAt: timestamp("presence_updated_at", { withTimezone: true }),
+  /** Mot de passe provisoire chiffré (AES-GCM), lisible par l'administration jusqu'au premier changement. */
+  tempPasswordEnc: text("temp_password_enc"),
   ...timestamps,
 }, (t) => [uniqueIndex("users_employee_uq").on(t.employeeId).where(sql`${t.employeeId} is not null`)]);
 

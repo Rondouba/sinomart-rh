@@ -1,6 +1,7 @@
 import "server-only";
 import { readSheet } from "read-excel-file/node";
 import { buildXlsx, zipWithinLimits } from "@/server/lib/xlsx";
+import { createMissingAccounts } from "./users";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { AppError } from "@/server/auth/rbac";
@@ -59,6 +60,7 @@ export async function importEmployees(user: CurrentUser, file: File) {
   const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
   const errors: { line: number; message: string }[] = [];
   let created = 0;
+  const createdIds: string[] = [];
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     const get = (c: (typeof IMPORT_COLUMNS)[number]) => (idx[c] >= 0 ? (r[idx[c]] ?? "").trim() : "");
@@ -73,12 +75,14 @@ export async function importEmployees(user: CurrentUser, file: File) {
       emergencyContact: get("contact_urgence"), status: "ACTIVE",
     });
     if (!parsed.success) { errors.push({ line: i + 1, message: parsed.error.issues[0]?.message?.startsWith("errors.") ? parsed.error.issues[0].message : "errors.invalidField" }); continue; }
-    try { await createEmployee(user, parsed.data); created++; }
+    try { const row = await createEmployee(user, parsed.data); createdIds.push(row.id); created++; }
     catch (e) {
       const code = (e as { cause?: { code?: string }; code?: string })?.cause?.code ?? (e as { code?: string })?.code;
       errors.push({ line: i + 1, message: code === "23505" ? "errors.duplicateMatricule" : e instanceof AppError ? e.code : "errors.unexpected" });
     }
   }
+  // Les accès des nouvelles fiches sont créés en une fois (hachage par lots).
+  if (createdIds.length) await createMissingAccounts(user, createdIds);
   return { created, errors };
 }
 

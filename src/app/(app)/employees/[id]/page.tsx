@@ -17,6 +17,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { NewUserDialog } from "@/app/(app)/settings/settings-forms";
+import { PresenceLabel } from "@/components/app/presence";
 import { DeactivateDialog, DisciplinaryDialog, UnjustifiedDialog } from "@/components/app/employee-actions";
 import { absenceTone, positionLabel, requestTone, statusTone } from "@/components/app/labels";
 import { reactivate } from "@/server/controllers/employees";
@@ -36,7 +37,8 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const [row, dossier, settings, month, [account]] = await Promise.all([
     getEmployee(id), employeeDossier(id, admin), getSettings(),
     employeeMonthBalance(id, Number(today.slice(0, 4)), Number(today.slice(5, 7))),
-    db.select({ id: schema.users.id, role: schema.users.role, isActive: schema.users.isActive, email: schema.users.email })
+    db.select({ id: schema.users.id, role: schema.users.role, isActive: schema.users.isActive, email: schema.users.email,
+      lastSeenAt: schema.users.lastSeenAt, presenceStatus: schema.users.presenceStatus, presenceNote: schema.users.presenceNote })
       .from(schema.users).where(eq(schema.users.employeeId, id)),
   ]);
   if (!row) notFound();
@@ -52,6 +54,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   return (
     <>
       <PageHeader title={`${e.firstName} ${e.lastName}`}
+        description={account?.isActive ? <PresenceLabel lastSeenAt={account.lastSeenAt} status={account.presenceStatus} note={account.presenceNote} /> : undefined}
         actions={<>
           {account?.isActive && account.id !== user.id && (
             <LinkButton href={`/messages?to=${account.id}`} size="sm" variant="secondary"><MessagesSquare className="h-4 w-4" />{t("messages.writeTo")}</LinkButton>

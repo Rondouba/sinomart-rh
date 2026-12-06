@@ -75,7 +75,8 @@
     "profile": "My profile",
     "mySpace": "My space",
     "myRequests": "My requests",
-    "messages": "Messages"
+    "messages": "Messages",
+    "presence": "Presence"
   },
   "roles": {
     "CHEF_EQUIPE": "Team leader",
@@ -436,7 +437,7 @@
     "reset": "Reset",
     "resetTitle": "Reset {name}'s password",
     "resetHint": "A temporary password will be generated; open sessions will be closed.",
-    "tempTitle": "Temporary password",
+    "tempTitle": "Temporary password of {name}",
     "tempText": "Hand it over in person. It will not be shown again; the person must change it at first sign-in.",
     "copy": "Copy",
     "copied": "Copied",
@@ -484,7 +485,14 @@
     "tempPassword": "Temporary password",
     "role": "Role",
     "print": "Print",
-    "downloadList": "Download (Excel)"
+    "downloadList": "Download (Excel)",
+    "pendingTitle": "Credentials to hand out",
+    "pendingHint": "Accounts whose temporary password has not been changed yet.",
+    "pendingButton": "Credentials to hand out ({n})",
+    "pendingExplain": "The list shows the login and temporary password of everyone who has not signed in yet. Viewing it is recorded in the audit log.",
+    "pendingShow": "Show the list",
+    "tempHint": "Valid until their first sign-in, when it must be changed. Viewing it is recorded in the audit log.",
+    "tempShow": "Show password"
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -581,7 +589,9 @@
     "savedConservatoryWarning": "Saved. Note: precautionary suspension longer than 8 days (Labour Code, art. 98).",
     "restWishSent": "Wish sent to your team leader.",
     "accountsCreated": "Accounts created: hand everyone their credentials.",
-    "noMissingAccount": "All active staff already have access."
+    "noMissingAccount": "All active staff already have access.",
+    "statusSaved": "Status updated.",
+    "statusSentToo": "Status updated and message sent."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -650,7 +660,8 @@
     "tooManyWishes": "You already have 10 pending wishes.",
     "messageTooLong": "Message too long (2,000 characters maximum).",
     "fileTypeMessage": "Unsupported format: PDF, image (JPG, PNG, WebP), Word, Excel or PowerPoint.",
-    "tooManyFiles": "3 files at most per message."
+    "tooManyFiles": "3 files at most per message.",
+    "noTempPassword": "No temporary password available: use “Reset”."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",
@@ -708,5 +719,46 @@
     "decline": "Decline",
     "declineTitle": "Decline this wish",
     "declineHint": "The employee will be notified. To grant it, simply set the rest day in the grid."
+  },
+  "presence": {
+    "online": "Online",
+    "offline": "Offline",
+    "seenAgo": "Seen {n} {unit, select, minutes {min} hours {h} other {d}} ago",
+    "status": {
+      "AVAILABLE": "Available",
+      "MEETING": "In a meeting",
+      "MISSION": "Travelling",
+      "ABSENT": "Absent"
+    },
+    "myStatus": "My status",
+    "myStatusHint": "Let colleagues know whether you are available. Your status is visible to them.",
+    "note": "Details",
+    "noteHint": "Optional, e.g. until when.",
+    "notePlaceholder": "E.g. back tomorrow at 8 am",
+    "notifyTitle": "Notify by message",
+    "notifyLeader": "My team leader",
+    "notifyManagement": "Management (HR manager and MD)",
+    "messageLabel": "Message sent",
+    "messageFor": {
+      "AVAILABLE": "Hello, I am available again.",
+      "MEETING": "Hello, I am in a meeting.",
+      "MISSION": "Hello, I am travelling.",
+      "ABSENT": "Hello, I would like to let you know that I will be absent."
+    },
+    "pageHint": "Who is signed in now, who declared being away, and everyone's last sign-in.",
+    "accounts": "Active accounts",
+    "onlineNow": "Online now",
+    "offlineNow": "Offline",
+    "declaredAway": "Declared away",
+    "filter": {
+      "all": "All",
+      "online": "Online",
+      "offline": "Offline",
+      "away": "Away"
+    },
+    "state": "Presence",
+    "since": "Since {at}",
+    "neverLogged": "Never signed in",
+    "nobody": "Nobody in this category."
   }
 }

@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import bcrypt from "bcryptjs";
+import { createCipheriv, createHash, randomBytes } from "node:crypto";
 
 // Les déploiements de prévisualisation ne migrent pas la base, sauf demande explicite
 // (à activer avec une branche Neon par déploiement de prévisualisation).
@@ -93,6 +94,10 @@ try {
     }
   }
 
+  // Accès du personnel : chaque employé actif sans compte en reçoit un (identifiant : matricule),
+  // avec un mot de passe provisoire chiffré, lisible par l'administration dans Paramètres › Comptes.
+  if (process.env.AUTO_STAFF_ACCOUNTS !== "false") await createStaffAccounts();
+
   // Démonstration : jamais en production, sauf double accord explicite.
   if (process.env.SEED_DEMO === "true") {
     if (process.env.VERCEL_ENV === "production" && process.env.SEED_DEMO_IN_PRODUCTION !== "true") {
@@ -107,6 +112,39 @@ try {
 } finally {
   if (locked) await sql`select pg_advisory_unlock(${LOCK_KEY})`.catch(() => {});
   await sql.end();
+}
+
+/** Même dérivation de clé et même format que src/server/lib/secret-box.ts. */
+function seal(plain) {
+  const material = process.env.APP_SECRET || process.env.DATABASE_URL || "";
+  const key = createHash("sha256").update(`srh-temp-password|${material}`).digest();
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", key, iv);
+  const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64");
+}
+function temporaryPassword() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const s = Array.from(randomBytes(14), (b) => alphabet[b % alphabet.length]).join("");
+  return `${s.slice(0, 5)}-${s.slice(5, 10)}-${s.slice(10)}7`;
+}
+async function createStaffAccounts() {
+  const pending = await sql`
+    select e.id, e.matricule, e.first_name, e.last_name, e.role from employees e
+    left join users u on u.employee_id = e.id
+    where e.status <> 'LEFT' and u.id is null order by e.matricule limit 500`;
+  if (!pending.length) return;
+  for (let i = 0; i < pending.length; i += 8) {
+    await Promise.all(pending.slice(i, i + 8).map(async (e) => {
+      const pwd = temporaryPassword();
+      const email = `${e.matricule.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@personnel.sinomart.td`;
+      await sql`insert into users (email, role, employee_id, display_name, password_hash, must_change_password, temp_password_enc)
+        values (${email}, ${e.role === "LEADER" ? "CHEF_EQUIPE" : "EMPLOYE"}, ${e.id}, ${`${e.first_name} ${e.last_name}`},
+          ${await bcrypt.hash(pwd, 12)}, true, ${seal(pwd)})
+        on conflict do nothing`;
+    }));
+  }
+  log(`${pending.length} accès du personnel créés (mots de passe provisoires dans Paramètres › Comptes)`);
 }
 
 async function seedDemo(sql) {

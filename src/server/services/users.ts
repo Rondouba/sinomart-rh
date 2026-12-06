@@ -5,6 +5,7 @@ import { AppError, isDG } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { Role } from "@/server/db/schema";
 import { hashPassword, temporaryPassword } from "@/server/auth/password";
+import { open, seal } from "@/server/lib/secret-box";
 import { audit } from "./audit";
 
 export async function listUsers() {
@@ -12,6 +13,8 @@ export async function listUsers() {
     id: schema.users.id, email: schema.users.email, role: schema.users.role, displayName: schema.users.displayName,
     isActive: schema.users.isActive, lastLoginAt: schema.users.lastLoginAt, lockedUntil: schema.users.lockedUntil,
     mustChangePassword: schema.users.mustChangePassword, employeeId: schema.users.employeeId, teamName: schema.teams.name,
+    matricule: schema.employees.matricule, lastSeenAt: schema.users.lastSeenAt, presenceStatus: schema.users.presenceStatus,
+    hasTemp: sql<boolean>`${schema.users.tempPasswordEnc} is not null`,
   }).from(schema.users)
     .leftJoin(schema.employees, eq(schema.employees.id, schema.users.employeeId))
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
@@ -46,6 +49,7 @@ export async function createUser(actor: CurrentUser, input: { email: string; rol
   const temp = temporaryPassword();
   const [row] = await db.insert(schema.users).values({
     email: input.email, role: input.role, employeeId: input.employeeId, displayName, passwordHash: await hashPassword(temp), mustChangePassword: true,
+    tempPasswordEnc: seal(temp),
   }).returning({ id: schema.users.id });
   await audit(db, actor, { action: "user.create", entity: "user", entityId: row.id, after: { email: input.email, role: input.role, employeeId: input.employeeId } });
   return temp;
@@ -58,13 +62,14 @@ export type CreatedAccess = { matricule: string; name: string; team: string | nu
  * pour les chefs, « Employé » pour les autres. Connexion par matricule, mot de passe provisoire
  * à changer à la première connexion. Les mots de passe ne sont renvoyés qu'une seule fois.
  */
-export async function createMissingAccounts(actor: CurrentUser): Promise<CreatedAccess[]> {
+export async function createMissingAccounts(actor: CurrentUser | null, onlyEmployeeIds?: string[]): Promise<CreatedAccess[]> {
   const pending = await db.select({ id: schema.employees.id, matricule: schema.employees.matricule, firstName: schema.employees.firstName,
     lastName: schema.employees.lastName, role: schema.employees.role, team: schema.teams.name })
     .from(schema.employees)
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
     .leftJoin(schema.users, eq(schema.users.employeeId, schema.employees.id))
-    .where(and(ne(schema.employees.status, "LEFT"), isNull(schema.users.id)))
+    .where(and(ne(schema.employees.status, "LEFT"), isNull(schema.users.id),
+      onlyEmployeeIds ? inArray(schema.employees.id, onlyEmployeeIds.length ? onlyEmployeeIds : ["00000000-0000-0000-0000-000000000000"]) : undefined))
     .orderBy(schema.employees.matricule).limit(300);
   if (!pending.length) return [];
   // Hachage par lots : bcrypt (coût 12) est volontairement lent.
@@ -81,6 +86,7 @@ export async function createMissingAccounts(actor: CurrentUser): Promise<Created
   await db.transaction(async (tx) => {
     await tx.insert(schema.users).values(rows.map((r) => ({
       email: r.email, role: r.role as Role, employeeId: r.employeeId, displayName: r.name, passwordHash: r.hash, mustChangePassword: true,
+      tempPasswordEnc: seal(r.password),
     }))).onConflictDoNothing();
     await audit(tx, actor, { action: "user.bulkCreate", entity: "user", entityId: null, after: { count: rows.length, matricules: rows.map((r) => r.matricule) } });
   });
@@ -93,7 +99,8 @@ export async function resetUserPassword(actor: CurrentUser, userId: string) {
   assertCanManage(actor, u.role, u.id);
   const temp = temporaryPassword();
   await db.transaction(async (tx) => {
-    await tx.update(schema.users).set({ passwordHash: await hashPassword(temp), mustChangePassword: true, failedAttempts: 0, lockedUntil: null, updatedAt: new Date() })
+    await tx.update(schema.users).set({ passwordHash: await hashPassword(temp), mustChangePassword: true, failedAttempts: 0, lockedUntil: null,
+      tempPasswordEnc: seal(temp), updatedAt: new Date() })
       .where(eq(schema.users.id, userId));
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
     await tx.update(schema.passwordResetRequests).set({ handledAt: new Date(), handledBy: actor.id })
@@ -173,3 +180,31 @@ export async function purgeDemo(actor: CurrentUser) {
 
 export const demoCount = async () =>
   (await db.select({ n: sql<number>`count(*)::int` }).from(schema.employees).where(eq(schema.employees.isDemo, true)))[0].n;
+
+/** Mot de passe provisoire encore valable (la personne ne l'a pas changé), pour le remettre à l'intéressé. */
+export async function revealTempPassword(actor: CurrentUser, userId: string) {
+  const [u] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
+  if (!u) throw new AppError("errors.notFound");
+  assertCanManage(actor, u.role, u.id);
+  if (!u.mustChangePassword || !u.tempPasswordEnc) throw new AppError("errors.noTempPassword");
+  const password = open(u.tempPasswordEnc);
+  if (!password) throw new AppError("errors.noTempPassword");
+  await audit(db, actor, { action: "user.tempPasswordViewed", entity: "user", entityId: u.id });
+  return password;
+}
+
+/** Identifiants encore provisoires (jamais changés) des comptes que l'administrateur peut gérer, pour les remettre. */
+export async function pendingAccessList(actor: CurrentUser): Promise<CreatedAccess[]> {
+  const rows = await db.select({ id: schema.users.id, role: schema.users.role, email: schema.users.email, name: schema.users.displayName,
+    enc: schema.users.tempPasswordEnc, matricule: schema.employees.matricule, team: schema.teams.name })
+    .from(schema.users)
+    .leftJoin(schema.employees, eq(schema.employees.id, schema.users.employeeId))
+    .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
+    .where(and(eq(schema.users.isActive, true), eq(schema.users.mustChangePassword, true), sql`${schema.users.tempPasswordEnc} is not null`))
+    .orderBy(asc(schema.employees.matricule));
+  const list = rows.filter((r) => r.id !== actor.id && canManageRole(actor.role, r.role))
+    .map((r) => ({ matricule: r.matricule ?? "", name: r.name, team: r.team, role: r.role, login: r.matricule ?? r.email, password: open(r.enc) ?? "" }))
+    .filter((r) => r.password);
+  await audit(db, actor, { action: "user.tempPasswordsExported", entity: "user", entityId: null, after: { count: list.length } });
+  return list;
+}

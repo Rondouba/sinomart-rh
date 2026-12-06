@@ -7,8 +7,9 @@ import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form
 import { Input, Textarea } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { newConversation } from "@/server/controllers/messages";
+import { isOnline } from "@/lib/presence";
 
-type Person = { id: string; name: string; role: string; team: string | null };
+type Person = { id: string; name: string; role: string; team: string | null; lastSeenAt: Date | string | null; status: string };
 
 export function NewConversationButton({ people, presetTo }: { people: Person[]; presetTo?: string }) {
   const t = useTranslations();
@@ -54,7 +55,8 @@ function Body({ people, presetTo }: { people: Person[]; presetTo?: string }) {
             return (
               <li key={p.id} role="option" aria-selected={on}>
                 <button type="button" onClick={() => toggle(p.id)} className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm hover:bg-surface-2 ${on ? "bg-primary-soft" : ""}`}>
-                  <span className="min-w-0"><span className="block truncate font-medium">{p.name}</span>
+                  <span className="min-w-0"><span className="flex items-center gap-2 truncate font-medium">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${isOnline(p.lastSeenAt) ? "bg-success" : "bg-muted/50"}`} aria-label={isOnline(p.lastSeenAt) ? t("presence.online") : t("presence.offline")} role="img" />{p.name}</span>
                     <span className="block truncate text-xs text-muted">{t(`roles.${p.role}`)}{p.team ? ` · ${p.team}` : ""}</span></span>
                   {on && <span className="text-xs font-semibold text-primary-soft-fg">✓</span>}
                 </button>

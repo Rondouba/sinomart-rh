@@ -43,7 +43,7 @@ export async function destroySession() {
 
 export type CurrentUser = Pick<
   typeof schema.users.$inferSelect,
-  "id" | "email" | "role" | "employeeId" | "displayName" | "mustChangePassword" | "locale"
+  "id" | "email" | "role" | "employeeId" | "displayName" | "mustChangePassword" | "locale" | "presenceStatus" | "presenceNote"
 > & { sessionId: string };
 
 /** Utilisateur de la requête courante, ou null. Vérifie expiration, inactivité et statut du compte. */
@@ -74,9 +74,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     // Mise à jour de l'activité après l'envoi de la réponse : elle ne retarde pas la page.
     after(() => db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(and(eq(schema.sessions.id, id))));
   }
+  // Présence en ligne : la page ouverte (y compris l'interrogation automatique) signale la personne
+  // comme connectée ; mise à jour au plus toutes les 45 s, après la réponse.
+  if (!row.u.lastSeenAt || now - row.u.lastSeenAt.getTime() > 45000) {
+    after(() => db.update(schema.users).set({ lastSeenAt: new Date() }).where(eq(schema.users.id, row.u.id)));
+  }
   const u = row.u;
   return {
     id: u.id, email: u.email, role: u.role, employeeId: u.employeeId, displayName: u.displayName,
     mustChangePassword: u.mustChangePassword, locale: u.locale, sessionId: id,
+    presenceStatus: u.presenceStatus, presenceNote: u.presenceNote,
   };
 });

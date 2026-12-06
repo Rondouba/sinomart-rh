@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { employeeSchema, fd2obj, isoDate, reqText, uuid } from "@/server/validation";
+import { createMissingAccounts } from "@/server/services/users";
 import { createEmployee, deactivateEmployee, reactivateEmployee, updateEmployee } from "@/server/services/employees";
 import { importEmployees } from "@/server/services/import";
 import { run, str } from "./run";
@@ -17,6 +18,8 @@ export async function saveEmployee(_: ActionResult | null, fd: FormData): Promis
       return { ok: true, message: "success.saved", redirect: `/employees/${id}` };
     }
     const row = await createEmployee(user, input);
+    // Un accès est ouvert d'office (identifiant : matricule) ; le mot de passe provisoire se lit dans Paramètres › Comptes.
+    await createMissingAccounts(user, [row.id]);
     return { ok: true, message: "success.created", redirect: `/employees/${row.id}` };
   });
 }

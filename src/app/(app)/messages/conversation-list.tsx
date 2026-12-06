@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { MessagesSquare } from "lucide-react";
 import { cn, fmtDateTime } from "@/lib/utils";
 import { Avatar } from "@/components/ui/misc";
+import { PresenceDot } from "@/components/app/presence";
 import type { listConversations } from "@/server/services/messaging";
 
 type Conv = Awaited<ReturnType<typeof listConversations>>[number];
@@ -24,7 +25,10 @@ export async function ConversationList({ items, activeId }: { items: Conv[]; act
           <li key={c.id}>
             <Link href={`/messages/${c.id}`} aria-current={c.id === activeId ? "page" : undefined}
               className={cn("flex items-start gap-3 px-4 py-3 hover:bg-surface-2", c.id === activeId && "bg-primary-soft")}>
-              <Avatar text={initials || "?"} />
+              <span className="relative">
+                <Avatar text={initials || "?"} />
+                {c.peer && <PresenceDot lastSeenAt={c.peer.lastSeenAt} status={c.peer.status} className="absolute -bottom-0.5 -end-0.5" />}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={cn("truncate text-sm", c.unread ? "font-semibold text-fg" : "font-medium text-fg")}>{c.title}</span>

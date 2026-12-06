@@ -7,7 +7,7 @@ import { db, schema } from "@/server/db";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { isoDate, reqText, uuid } from "@/server/validation";
 import { audit } from "@/server/services/audit";
-import { createMissingAccounts, createUser, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
+import { createMissingAccounts, pendingAccessList, revealTempPassword, createUser, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
 import { DEFAULT_SETTINGS } from "@/server/services/settings";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
@@ -126,5 +126,20 @@ export async function createAllAccess(_: ActionResult | null, _fd: FormData): Pr
     const user = await actor(ADMINS);
     const created = await createMissingAccounts(user);
     return { ok: true, data: created, message: created.length ? "success.accountsCreated" : "success.noMissingAccount", refresh: false };
+  });
+}
+
+export async function showTempPassword(_: ActionResult | null, fd: FormData): Promise<ActionResult<string>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const password = await revealTempPassword(user, uuid.parse(fd.get("id")));
+    return { ok: true, data: password, refresh: false };
+  });
+}
+
+export async function exportPendingAccess(_: ActionResult | null, _fd: FormData): Promise<ActionResult<CreatedAccess[]>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    return { ok: true, data: await pendingAccessList(user), refresh: false };
   });
 }

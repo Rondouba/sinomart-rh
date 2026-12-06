@@ -12,7 +12,8 @@ import { Alert, Empty, PageHeader, Tabs } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
-import { BulkAccessDialog, HolidayForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
+import { PresenceDot } from "@/components/app/presence";
+import { BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
 import { deleteHoliday, purgeDemoAction, toggleUser } from "@/server/controllers/settings";
 import { positionLabel } from "@/components/app/labels";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -64,6 +65,7 @@ async function Accounts(selfId: string, dg: boolean) {
   return (
     <>
       <div className="flex flex-wrap justify-end gap-2 border-b border-border p-4">
+        <PendingAccessDialog count={users.filter((u) => u.hasTemp && u.mustChangePassword && u.isActive && u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE")).length} />
         <BulkAccessDialog missing={emps.length} />
         <NewUserDialog employees={emps} dg={dg} />
       </div>
@@ -73,7 +75,10 @@ async function Accounts(selfId: string, dg: boolean) {
           const manageable = u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE");
           return (
             <Tr key={u.id}>
-              <Td><span className="font-medium">{u.displayName}</span><span className="block text-xs text-muted">{u.email}</span></Td>
+              <Td>
+                <span className="flex items-center gap-2 font-medium"><PresenceDot lastSeenAt={u.lastSeenAt} status={u.presenceStatus} />{u.displayName}</span>
+                <span className="block text-xs text-muted">{t("settings.login")} : <span className="font-mono">{u.matricule ?? u.email}</span></span>
+              </Td>
               <Td><Badge tone={u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE" ? "neutral" : "primary"}>{t(`roles.${u.role}`)}</Badge></Td>
               <Td>{u.teamName ?? <span className="text-muted">—</span>}</Td>
               <Td className="tabular text-muted">{fmtDateTime(u.lastLoginAt)}</Td>
@@ -84,6 +89,7 @@ async function Accounts(selfId: string, dg: boolean) {
               </Td>
               <Td className="text-end">{manageable && (
                 <div className="flex justify-end gap-1">
+                  {u.hasTemp && u.mustChangePassword && <ShowTempPasswordButton id={u.id} name={u.displayName} />}
                   <ResetPasswordButton id={u.id} name={u.displayName} />
                   <ActionDialog label={u.isActive ? t("settings.disable") : t("settings.enable")} title={u.isActive ? t("settings.disableTitle", { name: u.displayName }) : t("settings.enableTitle", { name: u.displayName })}
                     action={toggleUser} hidden={{ id: u.id, active: String(!u.isActive) }} confirmLabel={u.isActive ? t("settings.disable") : t("settings.enable")}
