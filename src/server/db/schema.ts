@@ -280,6 +280,19 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt), index("messages_sender_idx").on(t.senderId, t.createdAt)]);
 
+/** Fichiers joints à un message (documents, images). */
+export const messageFiles = pgTable("message_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  messageId: uuid("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  uploadedBy: uuid("uploaded_by").notNull().references(() => users.id),
+  filename: text("filename").notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("message_files_message_idx").on(t.messageId), index("message_files_uploader_idx").on(t.uploadedBy, t.createdAt)]);
+
 export type User = typeof users.$inferSelect;
 export type Employee = typeof employees.$inferSelect;
 export type Team = typeof teams.$inferSelect;

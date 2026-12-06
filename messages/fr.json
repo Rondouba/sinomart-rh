@@ -59,7 +59,8 @@
     "reference": "Réf.",
     "tabs": "Onglets",
     "back": "Retour",
-    "seeAll": "Tout voir"
+    "seeAll": "Tout voir",
+    "name": "Nom"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -167,9 +168,6 @@
   "auth": {
     "heroTitle": "Le personnel de Sinomart, suivi au jour le jour.",
     "heroText": "Repos, permissions, plannings et dossiers individuels réunis dans un seul outil, accessible sur téléphone comme sur ordinateur.",
-    "heroPoint1": "Annuaire par poste, équipe et hiérarchie",
-    "heroPoint2": "Repos hebdomadaire contrôlé, compteurs à jour",
-    "heroPoint3": "Accès limité selon le profil, opérations tracées",
     "loginTitle": "Connexion",
     "loginSubtitle": "Identifiez-vous avec le compte fourni par l'administration.",
     "email": "Adresse e-mail",
@@ -192,7 +190,9 @@
     "newPassword": "Nouveau mot de passe",
     "confirmPassword": "Confirmer le nouveau mot de passe",
     "passwordRules": "10 caractères minimum, avec au moins une lettre et un chiffre.",
-    "changeSubmit": "Mettre à jour le mot de passe"
+    "changeSubmit": "Mettre à jour le mot de passe",
+    "identifier": "E-mail ou matricule",
+    "identifierPlaceholder": "nom@sinomart.td ou SM-0042"
   },
   "dashboard": {
     "hello": "Bonjour {name}",
@@ -472,7 +472,19 @@
       "pendingAlertHours": "Signalé sur le tableau de bord."
     },
     "createAccess": "Créer un accès",
-    "createAccessFor": "Créer un accès pour {name}"
+    "createAccessFor": "Créer un accès pour {name}",
+    "bulkTitle": "Créer les accès de tout le personnel",
+    "bulkHint": "{n} employé(s) actif(s) n'ont pas encore de compte.",
+    "bulkButton": "Créer les accès manquants ({n})",
+    "bulkExplain": "Un compte est créé pour chaque employé sans accès : « Chef d'équipe » pour les chefs, « Employé » pour les autres. Chacun se connecte avec son matricule et un mot de passe provisoire, à changer à la première connexion.",
+    "bulkConfirm": "Créer les comptes",
+    "bulkOnce": "Mots de passe affichés une seule fois",
+    "bulkOnceHint": "Téléchargez ou imprimez la liste maintenant et remettez à chacun ses identifiants. Ensuite, seule une réinitialisation permettra d'obtenir un nouveau mot de passe.",
+    "login": "Identifiant",
+    "tempPassword": "Mot de passe provisoire",
+    "role": "Rôle",
+    "print": "Imprimer",
+    "downloadList": "Télécharger (Excel)"
   },
   "audit": {
     "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.",
@@ -567,7 +579,9 @@
     "demoPurged": "Données fictives supprimées.",
     "savedLateWarning": "Enregistré. Attention : faits de plus d'un mois (Code du travail, art. 90).",
     "savedConservatoryWarning": "Enregistré. Attention : mise à pied conservatoire de plus de 8 jours (Code du travail, art. 98).",
-    "restWishSent": "Souhait envoyé à votre chef d'équipe."
+    "restWishSent": "Souhait envoyé à votre chef d'équipe.",
+    "accountsCreated": "Comptes créés : remettez à chacun ses identifiants.",
+    "noMissingAccount": "Tout le personnel actif a déjà un accès."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -634,7 +648,9 @@
     "tooFarAhead": "La date de début ne peut pas dépasser un an à partir d'aujourd'hui.",
     "restInLeave": "Ce jour fait partie d'un congé accordé : le repos ne peut pas être retiré.",
     "tooManyWishes": "Vous avez déjà 10 souhaits en attente.",
-    "messageTooLong": "Message trop long (2 000 caractères au maximum)."
+    "messageTooLong": "Message trop long (2 000 caractères au maximum).",
+    "fileTypeMessage": "Format non accepté : PDF, image (JPG, PNG, WebP), Word, Excel ou PowerPoint.",
+    "tooManyFiles": "3 fichiers au maximum par message."
   },
   "messages": {
     "subtitle": "Échangez avec vos collègues, votre chef ou la direction.",
@@ -652,7 +668,12 @@
     "groupTitle": "Nom du groupe (facultatif)",
     "message": "Message",
     "pick": "Choisissez une conversation ou écrivez un nouveau message.",
-    "writeTo": "Écrire"
+    "writeTo": "Écrire",
+    "attach": "Joindre un fichier",
+    "attachHint": "PDF, image, Word, Excel ou PowerPoint · 2 Mo max · 3 fichiers",
+    "attached": "Fichiers joints",
+    "removeFile": "Retirer {name}",
+    "fileSent": "Fichier joint"
   },
   "mySpace": {
     "noFile": "Votre compte n'est relié à aucune fiche employé. Contactez le responsable du personnel.",

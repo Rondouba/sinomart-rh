@@ -19,15 +19,26 @@ const LOCK_MIN = 15;
 const IP_WINDOW_MIN = 15;
 const IP_MAX_FAILS = 20;
 
+// Identifiant : adresse e-mail, ou matricule pour le personnel sans adresse (ex. SM-0042).
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("errors.invalidEmail").max(200),
+  email: z.string().trim().min(1, "errors.required").max(200),
   password: z.string().min(1, "errors.required").max(200),
 });
 
+/** Un matricule est converti en adresse du compte lié ; une valeur inconnue suit le même chemin qu'un mauvais e-mail. */
+async function resolveLogin(identifier: string) {
+  if (identifier.includes("@")) return identifier.toLowerCase();
+  const [u] = await db.select({ email: schema.users.email }).from(schema.users)
+    .innerJoin(schema.employees, eq(schema.employees.id, schema.users.employeeId))
+    .where(sql`upper(${schema.employees.matricule}) = ${identifier.toUpperCase()}`).limit(1);
+  return u?.email ?? `${identifier.toLowerCase().slice(0, 60)}@inconnu.invalid`;
+}
+
 export async function login(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const { email, password } = loginSchema.parse({ email: fd.get("email"), password: fd.get("password") });
-    const { ip } = await clientInfo();
+    const parsed = loginSchema.parse({ email: fd.get("email"), password: fd.get("password") });
+    const password = parsed.password;
+    const [email, { ip }] = await Promise.all([resolveLogin(parsed.email), clientInfo()]);
     const since = new Date(Date.now() - IP_WINDOW_MIN * 60000);
 
     // 1) La tentative est enregistrée AVANT d'être comptée : des requêtes envoyées

@@ -12,8 +12,8 @@ export function LoginForm() {
   const [show, setShow] = useState(false);
   return (
     <ActionForm action={login} className="mt-8 flex flex-col gap-5" silent>
-      <FormField name="email" label={t("email")} required>
-        <Input id="email" name="email" type="email" autoComplete="username" inputMode="email" required autoFocus placeholder="nom@sinomart.td" />
+      <FormField name="email" label={t("identifier")} required>
+        <Input id="email" name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus placeholder={t("identifierPlaceholder")} />
       </FormField>
       <FormField name="password" label={t("password")} required>
         <div className="relative">

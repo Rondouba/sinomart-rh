@@ -3,13 +3,56 @@ import { and, asc, count, desc, eq, gt, inArray, isNull, ne, or, sql } from "dri
 import { db, schema } from "@/server/db";
 import type { CurrentUser } from "@/server/auth/session";
 import { AppError } from "@/server/auth/rbac";
+import { safeFilename, sniffMessageFile } from "./attachments";
 
 const MAX_BODY = 2000;
 const MAX_PER_MINUTE = 20;
 const cm = schema.conversationMembers;
 const msg = schema.messages;
 
-export type ThreadMessage = { id: string; senderId: string; senderName: string; body: string; createdAt: string };
+export type MessageFile = { id: string; filename: string; mime: string; size: number };
+export type ThreadMessage = { id: string; senderId: string; senderName: string; body: string; createdAt: string; files: MessageFile[] };
+
+const MAX_FILES = 3;
+const MAX_FILE = 2 * 1024 * 1024;
+const MAX_TOTAL = Math.floor(2.8 * 1024 * 1024); // sous la limite de 3 Mo des actions serveur
+const MAX_FILES_PER_DAY = 50;
+const mf = schema.messageFiles;
+
+/** Contrôle et lecture des fichiers envoyés (nombre, taille, type réel) avant toute écriture. */
+async function readFiles(userId: string, files: File[]) {
+  const list = files.filter((f) => f && typeof f !== "string" && f.size > 0);
+  if (!list.length) return [];
+  if (list.length > MAX_FILES) throw new AppError("errors.tooManyFiles");
+  if (list.some((f) => f.size > MAX_FILE) || list.reduce((s, f) => s + f.size, 0) > MAX_TOTAL) throw new AppError("errors.fileTooLarge");
+  const [{ n }] = await db.select({ n: count() }).from(mf).where(and(eq(mf.uploadedBy, userId), gt(mf.createdAt, new Date(Date.now() - 86400000))));
+  if (n + list.length > MAX_FILES_PER_DAY) throw new AppError("errors.tooManyAttempts");
+  return Promise.all(list.map(async (f) => {
+    const buf = Buffer.from(await f.arrayBuffer());
+    const kind = sniffMessageFile(buf, f.name);
+    if (!kind) throw new AppError("errors.fileTypeMessage");
+    return { filename: safeFilename(f.name, kind.ext, "fichier"), mime: kind.mime, size: buf.length, data: buf };
+  }));
+}
+
+async function filesFor(messageIds: string[]) {
+  if (!messageIds.length) return new Map<string, MessageFile[]>();
+  const rows = await db.select({ id: mf.id, messageId: mf.messageId, filename: mf.filename, mime: mf.mime, size: mf.size })
+    .from(mf).where(inArray(mf.messageId, messageIds)).orderBy(asc(mf.createdAt));
+  const map = new Map<string, MessageFile[]>();
+  for (const r of rows) map.set(r.messageId, [...(map.get(r.messageId) ?? []), { id: r.id, filename: r.filename, mime: r.mime, size: r.size }]);
+  return map;
+}
+
+/** Fichier d'une conversation, pour un membre de celle-ci uniquement. */
+export async function getMessageFile(user: CurrentUser, fileId: string) {
+  const [f] = await db.select({ id: mf.id, conversationId: mf.conversationId, filename: mf.filename, mime: mf.mime }).from(mf).where(eq(mf.id, fileId));
+  if (!f) return null;
+  const [m] = await db.select({ userId: cm.userId }).from(cm).where(and(eq(cm.conversationId, f.conversationId), eq(cm.userId, user.id)));
+  if (!m) return null;
+  const [{ data }] = await db.select({ data: mf.data }).from(mf).where(eq(mf.id, fileId));
+  return { ...f, data };
+}
 
 /** Annuaire : tous les comptes actifs, pour écrire à n'importe quel collègue. */
 export function directory(user: CurrentUser) {
@@ -53,6 +96,7 @@ export async function listConversations(user: CurrentUser) {
     return {
       id: c.id, title: c.title || others.join(", ") || "—", isGroup: c.isGroup, lastMessageAt: c.lastMessageAt.toISOString(),
       preview: l ? (l.senderId === user.id ? "→ " : "") + l.body.slice(0, 90) : "",
+      fileOnly: Boolean(l && !l.body),
       unread: unread.find((u) => u.conversationId === c.id)?.n ?? 0,
     };
   });
@@ -69,8 +113,11 @@ export async function getThread(user: CurrentUser, conversationId: string, after
   const where = after ? and(eq(msg.conversationId, conversationId), gt(msg.createdAt, after)) : eq(msg.conversationId, conversationId);
   const rows = await db.select({ id: msg.id, senderId: msg.senderId, senderName: schema.users.displayName, body: msg.body, createdAt: msg.createdAt })
     .from(msg).innerJoin(schema.users, eq(schema.users.id, msg.senderId)).where(where).orderBy(desc(msg.createdAt)).limit(200);
-  if (!after || rows.length) await db.update(cm).set({ lastReadAt: new Date() }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id)));
-  return rows.reverse().map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) as ThreadMessage[];
+  const [files] = await Promise.all([
+    filesFor(rows.map((r) => r.id)),
+    !after || rows.length ? db.update(cm).set({ lastReadAt: new Date() }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id))) : null,
+  ]);
+  return rows.reverse().map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), files: files.get(r.id) ?? [] })) as ThreadMessage[];
 }
 
 export async function conversationInfo(user: CurrentUser, conversationId: string) {
@@ -84,9 +131,9 @@ export async function conversationInfo(user: CurrentUser, conversationId: string
   return { id: conv.id, title: conv.title || others.map((m) => m.name).join(", "), isGroup: conv.isGroup, members };
 }
 
-function cleanBody(body: string) {
+function cleanBody(body: string, allowEmpty = false) {
   const b = body.replace(/\r\n/g, "\n").trim();
-  if (!b) throw new AppError("errors.required");
+  if (!b && !allowEmpty) throw new AppError("errors.required");
   if (b.length > MAX_BODY) throw new AppError("errors.messageTooLong");
   return b;
 }
@@ -128,15 +175,20 @@ export async function startConversation(user: CurrentUser, recipientIds: string[
   });
 }
 
-export async function sendMessage(user: CurrentUser, conversationId: string, body: string): Promise<ThreadMessage> {
-  const text = cleanBody(body);
+export async function sendMessage(user: CurrentUser, conversationId: string, body: string, rawFiles: File[] = []): Promise<ThreadMessage> {
   await assertMember(user.id, conversationId);
+  const files = await readFiles(user.id, rawFiles);
+  const text = cleanBody(body, files.length > 0);
   await assertRate(user.id);
   return db.transaction(async (tx) => {
     const now = new Date();
     const [row] = await tx.insert(msg).values({ conversationId, senderId: user.id, body: text, createdAt: now }).returning();
+    const saved = files.length
+      ? await tx.insert(mf).values(files.map((f) => ({ ...f, messageId: row.id, conversationId, uploadedBy: user.id })))
+        .returning({ id: mf.id, filename: mf.filename, mime: mf.mime, size: mf.size })
+      : [];
     await tx.update(schema.conversations).set({ lastMessageAt: now }).where(eq(schema.conversations.id, conversationId));
     await tx.update(cm).set({ lastReadAt: now }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id)));
-    return { id: row.id, senderId: user.id, senderName: user.displayName, body: row.body, createdAt: row.createdAt.toISOString() };
+    return { id: row.id, senderId: user.id, senderName: user.displayName, body: row.body, createdAt: row.createdAt.toISOString(), files: saved };
   });
 }

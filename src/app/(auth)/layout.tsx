@@ -12,14 +12,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div className="max-w-md">
           <h2 className="text-[28px] font-semibold leading-tight">{t("heroTitle")}</h2>
           <p className="mt-4 text-[15px] leading-relaxed text-white/75">{t("heroText")}</p>
-          <dl className="mt-10 grid gap-5 border-t border-white/15 pt-8 text-sm">
-            {(["heroPoint1", "heroPoint2", "heroPoint3"] as const).map((k, i) => (
-              <div key={k} className="flex gap-4">
-                <dt className="w-6 shrink-0 font-semibold tabular text-[#5aa6ff]">0{i + 1}</dt>
-                <dd className="text-white/85">{t(k)}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
         <p className="text-xs text-white/50">© Sinomart · N&apos;Djamena</p>
       </aside>

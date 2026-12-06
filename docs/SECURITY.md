@@ -13,6 +13,7 @@
 
 ## Contrôle d'accès
 - Quatre profils : employé, chef d'équipe, responsable du personnel, Directeur général.
+- Connexion par e-mail ou par matricule. La création groupée des accès donne à chacun un mot de passe provisoire, affiché une seule fois et à changer à la première connexion.
 - Un employé ne voit que son espace : ses demandes, ses repos, ses souhaits de repos et la messagerie. Les pages Personnel et Planning le renvoient vers son espace ; les actions du planning sont réservées à l'encadrement.
 - Désigner un employé chef d'équipe lui donne les droits de chef ; l'ancien chef repasse au profil employé.
 - Chaque page et chaque action serveur vérifie la session et le profil ; masquer un bouton n'est jamais une protection.
@@ -25,6 +26,7 @@
 ## Messagerie interne
 - Seuls les membres d'une conversation peuvent la lire ou y écrire ; une conversation inconnue répond « introuvable ».
 - Messages en texte brut (2 000 caractères au plus), affichés sans HTML ; 20 messages par minute et par compte.
+- Fichiers joints : PDF, images, Word, Excel, PowerPoint ; type vérifié sur le contenu ; 3 fichiers et 2 Mo par fichier ; 50 fichiers par jour et par compte. Téléchargement réservé aux membres de la conversation (404 sinon), avec `nosniff` et CSP `sandbox`.
 - L'interrogation automatique des nouveaux messages ne prolonge pas la session.
 
 ## Données

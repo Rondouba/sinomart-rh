@@ -7,7 +7,7 @@ import { db, schema } from "@/server/db";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { isoDate, reqText, uuid } from "@/server/validation";
 import { audit } from "@/server/services/audit";
-import { createUser, purgeDemo, resetUserPassword, setUserActive } from "@/server/services/users";
+import { createMissingAccounts, createUser, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
 import { DEFAULT_SETTINGS } from "@/server/services/settings";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
@@ -117,5 +117,14 @@ export async function purgeDemoAction(_: ActionResult | null, fd: FormData): Pro
     if (str(fd, "confirm") !== "OK") throw new AppError("errors.invalidField");
     await purgeDemo(user);
     return { ok: true, message: "success.demoPurged" };
+  });
+}
+
+/** Crée les comptes manquants de tout le personnel ; renvoie une seule fois les mots de passe provisoires. */
+export async function createAllAccess(_: ActionResult | null, _fd: FormData): Promise<ActionResult<CreatedAccess[]>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const created = await createMissingAccounts(user);
+    return { ok: true, data: created, message: created.length ? "success.accountsCreated" : "success.noMissingAccount", refresh: false };
   });
 }

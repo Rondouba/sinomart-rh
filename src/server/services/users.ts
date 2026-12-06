@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { AppError, isDG } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
@@ -49,6 +49,42 @@ export async function createUser(actor: CurrentUser, input: { email: string; rol
   }).returning({ id: schema.users.id });
   await audit(db, actor, { action: "user.create", entity: "user", entityId: row.id, after: { email: input.email, role: input.role, employeeId: input.employeeId } });
   return temp;
+}
+
+export type CreatedAccess = { matricule: string; name: string; team: string | null; role: string; login: string; password: string };
+
+/**
+ * Crée d'un coup un compte pour chaque employé actif qui n'en a pas : rôle « Chef d'équipe »
+ * pour les chefs, « Employé » pour les autres. Connexion par matricule, mot de passe provisoire
+ * à changer à la première connexion. Les mots de passe ne sont renvoyés qu'une seule fois.
+ */
+export async function createMissingAccounts(actor: CurrentUser): Promise<CreatedAccess[]> {
+  const pending = await db.select({ id: schema.employees.id, matricule: schema.employees.matricule, firstName: schema.employees.firstName,
+    lastName: schema.employees.lastName, role: schema.employees.role, team: schema.teams.name })
+    .from(schema.employees)
+    .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
+    .leftJoin(schema.users, eq(schema.users.employeeId, schema.employees.id))
+    .where(and(ne(schema.employees.status, "LEFT"), isNull(schema.users.id)))
+    .orderBy(schema.employees.matricule).limit(300);
+  if (!pending.length) return [];
+  // Hachage par lots : bcrypt (coût 12) est volontairement lent.
+  const rows: (CreatedAccess & { employeeId: string; email: string; hash: string })[] = [];
+  for (let i = 0; i < pending.length; i += 8) {
+    const batch = pending.slice(i, i + 8);
+    rows.push(...await Promise.all(batch.map(async (e) => {
+      const password = temporaryPassword();
+      const email = `${e.matricule.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@personnel.sinomart.td`;
+      return { employeeId: e.id, email, hash: await hashPassword(password), matricule: e.matricule, name: `${e.firstName} ${e.lastName}`,
+        team: e.team, role: e.role === "LEADER" ? "CHEF_EQUIPE" : "EMPLOYE", login: e.matricule, password };
+    })));
+  }
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.users).values(rows.map((r) => ({
+      email: r.email, role: r.role as Role, employeeId: r.employeeId, displayName: r.name, passwordHash: r.hash, mustChangePassword: true,
+    }))).onConflictDoNothing();
+    await audit(tx, actor, { action: "user.bulkCreate", entity: "user", entityId: null, after: { count: rows.length, matricules: rows.map((r) => r.matricule) } });
+  });
+  return rows.map(({ matricule, name, team, role, login, password }) => ({ matricule, name, team, role, login, password }));
 }
 
 export async function resetUserPassword(actor: CurrentUser, userId: string) {

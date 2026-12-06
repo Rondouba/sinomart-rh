@@ -8,7 +8,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form
 import { Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
-import { newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+import { createAllAccess, newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
 
 function TempPassword({ password }: { password: string }) {
   const t = useTranslations("settings");
@@ -129,6 +129,73 @@ export function SettingsForm({ values, disabled }: { values: Record<string, numb
         </FormField>
       ))}
       {!disabled && <div className="flex justify-end sm:col-span-2"><SubmitButton>{t("save")}</SubmitButton></div>}
+    </ActionForm>
+  );
+}
+
+type Access = { matricule: string; name: string; team: string | null; role: string; login: string; password: string };
+
+/** Création en un clic des comptes de tout le personnel qui n'en a pas encore. */
+export function BulkAccessDialog({ missing }: { missing: number }) {
+  const t = useTranslations();
+  return (
+    <Dialog size="lg" title={t("settings.bulkTitle")} description={t("settings.bulkHint", { n: missing })}
+      trigger={(open) => <button type="button" onClick={open} disabled={missing === 0} className={buttonClass("secondary")}><UserPlus className="h-4 w-4" />{t("settings.bulkButton", { n: missing })}</button>}>
+      <BulkAccessBody />
+    </Dialog>
+  );
+}
+
+function BulkAccessBody() {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [rows, setRows] = useState<Access[] | null>(null);
+  if (rows) {
+    // Fichier CSV (séparateur « ; » et BOM UTF-8) : s'ouvre directement dans Excel avec les accents.
+    const download = () => {
+      const head = [t("employees.matricule"), t("common.name"), t("common.team"), t("settings.role"), t("settings.login"), t("settings.tempPassword")];
+      const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+      const csv = "﻿" + [head, ...rows.map((r) => [r.matricule, r.name, r.team ?? "", t(`roles.${r.role}`), r.login, r.password])]
+        .map((l) => l.map(esc).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = `acces-personnel-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click(); URL.revokeObjectURL(a.href);
+    };
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert tone="warning" title={t("settings.bulkOnce")}>{t("settings.bulkOnceHint")}</Alert>
+        <div className="max-h-[50dvh] overflow-auto rounded-md border border-border print:max-h-none" tabIndex={0}>
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-surface-2 text-start text-xs text-muted">
+              <tr><th className="px-3 py-2 text-start">{t("common.name")}</th><th className="px-3 py-2 text-start">{t("settings.login")}</th><th className="px-3 py-2 text-start">{t("settings.tempPassword")}</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((r) => (
+                <tr key={r.login}>
+                  <td className="px-3 py-2"><span className="font-medium">{r.name}</span><span className="block text-xs text-muted">{t(`roles.${r.role}`)}{r.team ? ` · ${r.team}` : ""}</span></td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.login}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.password}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => window.print()}>{t("settings.print")}</Button>
+          <Button variant="secondary" onClick={download}>{t("settings.downloadList")}</Button>
+          <Button onClick={close}>{t("common.close")}</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <ActionForm action={createAllAccess} onSuccess={(r) => setRows(((r as { data?: Access[] }).data) ?? [])} className="flex flex-col gap-4">
+      <p className="text-sm text-muted">{t("settings.bulkExplain")}</p>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
+        <SubmitButton>{t("settings.bulkConfirm")}</SubmitButton>
+      </div>
     </ActionForm>
   );
 }

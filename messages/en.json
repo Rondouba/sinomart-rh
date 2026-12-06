@@ -59,7 +59,8 @@
     "reference": "Ref.",
     "tabs": "Tabs",
     "back": "Back",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "name": "Name"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -167,9 +168,6 @@
   "auth": {
     "heroTitle": "Sinomart staff, tracked day by day.",
     "heroText": "Rest days, leave requests, schedules and employee files in one tool, on phone and computer alike.",
-    "heroPoint1": "Directory by position, team and hierarchy",
-    "heroPoint2": "Weekly rest checked, counters always up to date",
-    "heroPoint3": "Access limited by profile, every operation logged",
     "loginTitle": "Sign in",
     "loginSubtitle": "Use the account provided by management.",
     "email": "Email address",
@@ -192,7 +190,9 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "passwordRules": "At least 10 characters, including a letter and a digit.",
-    "changeSubmit": "Update password"
+    "changeSubmit": "Update password",
+    "identifier": "Email or staff number",
+    "identifierPlaceholder": "name@sinomart.td or SM-0042"
   },
   "dashboard": {
     "hello": "Hello {name}",
@@ -472,7 +472,19 @@
       "pendingAlertHours": "Shown on the dashboard."
     },
     "createAccess": "Create access",
-    "createAccessFor": "Create access for {name}"
+    "createAccessFor": "Create access for {name}",
+    "bulkTitle": "Create access for all staff",
+    "bulkHint": "{n} active employee(s) have no account yet.",
+    "bulkButton": "Create missing access ({n})",
+    "bulkExplain": "An account is created for each employee without access: \"Team leader\" for leaders, \"Employee\" for others. Everyone signs in with their staff number and a temporary password, to be changed at first sign-in.",
+    "bulkConfirm": "Create accounts",
+    "bulkOnce": "Passwords are shown only once",
+    "bulkOnceHint": "Download or print the list now and hand everyone their credentials. Afterwards, only a reset will give a new password.",
+    "login": "Login",
+    "tempPassword": "Temporary password",
+    "role": "Role",
+    "print": "Print",
+    "downloadList": "Download (Excel)"
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -567,7 +579,9 @@
     "demoPurged": "Sample data deleted.",
     "savedLateWarning": "Saved. Note: facts older than one month (Labour Code, art. 90).",
     "savedConservatoryWarning": "Saved. Note: precautionary suspension longer than 8 days (Labour Code, art. 98).",
-    "restWishSent": "Wish sent to your team leader."
+    "restWishSent": "Wish sent to your team leader.",
+    "accountsCreated": "Accounts created: hand everyone their credentials.",
+    "noMissingAccount": "All active staff already have access."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -634,7 +648,9 @@
     "tooFarAhead": "The start date cannot be more than one year from today.",
     "restInLeave": "This day is part of an approved leave: the rest day cannot be removed.",
     "tooManyWishes": "You already have 10 pending wishes.",
-    "messageTooLong": "Message too long (2,000 characters maximum)."
+    "messageTooLong": "Message too long (2,000 characters maximum).",
+    "fileTypeMessage": "Unsupported format: PDF, image (JPG, PNG, WebP), Word, Excel or PowerPoint.",
+    "tooManyFiles": "3 files at most per message."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",
@@ -652,7 +668,12 @@
     "groupTitle": "Group name (optional)",
     "message": "Message",
     "pick": "Pick a conversation or write a new message.",
-    "writeTo": "Message"
+    "writeTo": "Message",
+    "attach": "Attach a file",
+    "attachHint": "PDF, image, Word, Excel or PowerPoint · 2 MB max · 3 files",
+    "attached": "Attached files",
+    "removeFile": "Remove {name}",
+    "fileSent": "Attachment"
   },
   "mySpace": {
     "noFile": "Your account is not linked to an employee record. Contact HR.",

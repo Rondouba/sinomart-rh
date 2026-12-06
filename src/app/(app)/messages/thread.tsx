@@ -3,11 +3,34 @@ import { Fragment, useCallback, useEffect, useRef, useState, useTransition } fro
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, SendHorizontal } from "lucide-react";
+import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { cn, fmtDate, fmtDateTime } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { postMessage } from "@/server/controllers/messages";
-import type { ThreadMessage } from "@/server/services/messaging";
+import type { MessageFile, ThreadMessage } from "@/server/services/messaging";
+
+const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx";
+const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`);
+
+function Attachment({ f, mine }: { f: MessageFile; mine: boolean }) {
+  const href = `/api/messages/files/${f.id}`;
+  if (f.mime.startsWith("image/")) {
+    return (
+      <a href={href} target="_blank" rel="noopener" className="mt-1 block overflow-hidden rounded-md">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={href} alt={f.filename} loading="lazy" className="max-h-56 max-w-full rounded-md object-cover ring-1 ring-black/10 dark:ring-white/15" />
+      </a>
+    );
+  }
+  return (
+    <a href={`${href}?download=1`} className={cn("mt-1 flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs",
+      mine ? "border-white/30 bg-white/10 text-primary-fg" : "border-border bg-surface text-fg")}>
+      <FileText className="h-4 w-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1 truncate font-medium">{f.filename}</span>
+      <span className="shrink-0 opacity-75 tabular">{fmtSize(f.size)}</span>
+    </a>
+  );
+}
 
 const POLL_MS = 4000;
 
@@ -17,6 +40,8 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [sending, start] = useTransition();
   const bottom = useRef<HTMLDivElement>(null);
   const latest = useRef(initial.at(-1)?.createdAt ?? null);
@@ -50,14 +75,23 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
     return () => { stop = true; clearInterval(id); };
   }, [conversationId, merge, router]);
 
+  const pick = (list: FileList | null) => {
+    if (!list) return;
+    const next = [...files, ...Array.from(list)].slice(0, 3);
+    if (next.some((f) => f.size > 2 * 1024 * 1024)) toast.error(t("errors.fileTooLarge"));
+    setFiles(next.filter((f) => f.size <= 2 * 1024 * 1024));
+    if (fileInput.current) fileInput.current.value = "";
+  };
+
   const send = () => {
     const body = text.trim();
-    if (!body || sending) return;
+    if ((!body && !files.length) || sending) return;
     const fd = new FormData();
     fd.set("conversationId", conversationId); fd.set("body", body);
+    for (const f of files) fd.append("files", f);
     start(async () => {
       const r = await postMessage(null, fd);
-      if (r.ok && r.data) { setText(""); merge([r.data]); }
+      if (r.ok && r.data) { setText(""); setFiles([]); merge([r.data]); }
       else if (!r.ok) toast.error(t.has(r.error) ? t(r.error) : t("errors.unexpected"));
     });
   };
@@ -79,7 +113,8 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
                   <div className={cn("max-w-[78%] rounded-lg px-3 py-2 text-sm",
                     mine ? "bg-primary-solid text-primary-fg" : "border border-border bg-surface-2 text-fg")}>
                     {!mine && <p className="mb-0.5 text-[11px] font-semibold text-primary-soft-fg">{m.senderName}</p>}
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                    {m.files.map((f) => <Attachment key={f.id} f={f} mine={mine} />)}
                     <p className={cn("mt-1 text-end text-[10px] tabular", mine ? "text-primary-fg/75" : "text-muted")}>{fmtDateTime(m.createdAt).slice(-5)}</p>
                   </div>
                 </li>
@@ -89,13 +124,32 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
         </ul>
         <div ref={bottom} />
       </div>
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2 border-t border-border px-3 pt-3" aria-label={t("messages.attached")}>
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-1.5 rounded-md border border-border bg-surface-2 py-1 ps-2 pe-1 text-xs">
+              <FileText className="h-3.5 w-3.5 text-muted" aria-hidden />
+              <span className="max-w-48 truncate">{f.name}</span><span className="text-muted tabular">{fmtSize(f.size)}</span>
+              <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="rounded p-1 hover:bg-surface" aria-label={t("messages.removeFile", { name: f.name })}>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <form className="flex items-end gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <input ref={fileInput} type="file" multiple accept={ACCEPT} className="sr-only" id="msg-files" tabIndex={-1}
+          onChange={(e) => pick(e.target.files)} />
+        <button type="button" onClick={() => fileInput.current?.click()} disabled={files.length >= 3}
+          className={buttonClass("ghost", "icon")} aria-label={t("messages.attach")} title={t("messages.attachHint")}>
+          <Paperclip className="h-4 w-4" />
+        </button>
         <label htmlFor="msg-body" className="sr-only">{t("messages.write")}</label>
         <textarea id="msg-body" value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000}
           placeholder={t("messages.write")}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           className="max-h-40 min-h-10 flex-1 resize-y rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-primary" />
-        <button type="submit" disabled={sending || !text.trim()} className={buttonClass("primary", "icon")} aria-label={t("messages.send")}>
+        <button type="submit" disabled={sending || (!text.trim() && !files.length)} className={buttonClass("primary", "icon")} aria-label={t("messages.send")}>
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4 rtl:-scale-x-100" />}
         </button>
       </form>

@@ -59,7 +59,8 @@
     "reference": "Ref.",
     "tabs": "Pestañas",
     "back": "Volver",
-    "seeAll": "Ver todo"
+    "seeAll": "Ver todo",
+    "name": "Nombre"
   },
   "nav": {
     "dashboard": "Panel",
@@ -167,9 +168,6 @@
   "auth": {
     "heroTitle": "El personal de Sinomart, al día.",
     "heroText": "Descansos, permisos, planificaciones y expedientes en una sola herramienta, en el móvil o en el ordenador.",
-    "heroPoint1": "Directorio por puesto, equipo y jerarquía",
-    "heroPoint2": "Descanso semanal controlado, contadores al día",
-    "heroPoint3": "Acceso limitado según el perfil, operaciones registradas",
     "loginTitle": "Iniciar sesión",
     "loginSubtitle": "Identifíquese con la cuenta facilitada por la dirección.",
     "email": "Correo electrónico",
@@ -192,7 +190,9 @@
     "newPassword": "Nueva contraseña",
     "confirmPassword": "Confirmar la nueva contraseña",
     "passwordRules": "Mínimo 10 caracteres, con al menos una letra y un número.",
-    "changeSubmit": "Actualizar la contraseña"
+    "changeSubmit": "Actualizar la contraseña",
+    "identifier": "Correo o matrícula",
+    "identifierPlaceholder": "nombre@sinomart.td o SM-0042"
   },
   "dashboard": {
     "hello": "Hola, {name}",
@@ -472,7 +472,19 @@
       "pendingAlertHours": "Se indica en el panel."
     },
     "createAccess": "Crear acceso",
-    "createAccessFor": "Crear acceso para {name}"
+    "createAccessFor": "Crear acceso para {name}",
+    "bulkTitle": "Crear el acceso de todo el personal",
+    "bulkHint": "{n} empleado(s) activo(s) aún no tienen cuenta.",
+    "bulkButton": "Crear los accesos que faltan ({n})",
+    "bulkExplain": "Se crea una cuenta para cada empleado sin acceso: «Jefe de equipo» para los jefes, «Empleado» para los demás. Cada uno inicia sesión con su matrícula y una contraseña provisional, que cambiará en el primer acceso.",
+    "bulkConfirm": "Crear las cuentas",
+    "bulkOnce": "Las contraseñas se muestran una sola vez",
+    "bulkOnceHint": "Descargue o imprima la lista ahora y entregue a cada uno sus credenciales. Después, solo un restablecimiento dará una nueva contraseña.",
+    "login": "Identificador",
+    "tempPassword": "Contraseña provisional",
+    "role": "Rol",
+    "print": "Imprimir",
+    "downloadList": "Descargar (Excel)"
   },
   "audit": {
     "subtitle": "Operaciones registradas automáticamente; este registro no se puede modificar.",
@@ -567,7 +579,9 @@
     "demoPurged": "Datos ficticios eliminados.",
     "savedLateWarning": "Guardado. Atención: hechos de hace más de un mes (Código del Trabajo, art. 90).",
     "savedConservatoryWarning": "Guardado. Atención: suspensión cautelar de más de 8 días (Código del Trabajo, art. 98).",
-    "restWishSent": "Deseo enviado a su jefe de equipo."
+    "restWishSent": "Deseo enviado a su jefe de equipo.",
+    "accountsCreated": "Cuentas creadas: entregue a cada uno sus credenciales.",
+    "noMissingAccount": "Todo el personal activo ya tiene acceso."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -634,7 +648,9 @@
     "tooFarAhead": "La fecha de inicio no puede superar un año a partir de hoy.",
     "restInLeave": "Este día forma parte de un permiso aprobado: no se puede quitar el descanso.",
     "tooManyWishes": "Ya tiene 10 deseos pendientes.",
-    "messageTooLong": "Mensaje demasiado largo (2.000 caracteres como máximo)."
+    "messageTooLong": "Mensaje demasiado largo (2.000 caracteres como máximo).",
+    "fileTypeMessage": "Formato no admitido: PDF, imagen (JPG, PNG, WebP), Word, Excel o PowerPoint.",
+    "tooManyFiles": "3 archivos como máximo por mensaje."
   },
   "messages": {
     "subtitle": "Converse con sus colegas, su jefe o la dirección.",
@@ -652,7 +668,12 @@
     "groupTitle": "Nombre del grupo (opcional)",
     "message": "Mensaje",
     "pick": "Elija una conversación o escriba un nuevo mensaje.",
-    "writeTo": "Escribir"
+    "writeTo": "Escribir",
+    "attach": "Adjuntar un archivo",
+    "attachHint": "PDF, imagen, Word, Excel o PowerPoint · 2 MB máx. · 3 archivos",
+    "attached": "Archivos adjuntos",
+    "removeFile": "Quitar {name}",
+    "fileSent": "Archivo adjunto"
   },
   "mySpace": {
     "noFile": "Su cuenta no está vinculada a ninguna ficha de empleado. Contacte con personal.",

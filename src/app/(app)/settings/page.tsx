@@ -12,7 +12,7 @@ import { Alert, Empty, PageHeader, Tabs } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
-import { HolidayForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
+import { BulkAccessDialog, HolidayForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
 import { deleteHoliday, purgeDemoAction, toggleUser } from "@/server/controllers/settings";
 import { positionLabel } from "@/components/app/labels";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -63,7 +63,10 @@ async function Accounts(selfId: string, dg: boolean) {
   const now = new Date();
   return (
     <>
-      <div className="flex justify-end border-b border-border p-4"><NewUserDialog employees={emps} dg={dg} /></div>
+      <div className="flex flex-wrap justify-end gap-2 border-b border-border p-4">
+        <BulkAccessDialog missing={emps.length} />
+        <NewUserDialog employees={emps} dg={dg} />
+      </div>
       <Table>
         <thead><tr><Th>{t("common.user")}</Th><Th>{t("common.role")}</Th><Th>{t("common.team")}</Th><Th>{t("settings.lastLogin")}</Th><Th>{t("common.status")}</Th><Th /></tr></thead>
         <tbody>{users.map((u) => {

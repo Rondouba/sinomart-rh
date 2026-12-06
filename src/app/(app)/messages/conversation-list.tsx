@@ -31,7 +31,7 @@ export async function ConversationList({ items, activeId }: { items: Conv[]; act
                   <span className="shrink-0 text-[11px] text-muted tabular">{fmtDateTime(c.lastMessageAt)}</span>
                 </span>
                 <span className="mt-0.5 flex items-center gap-2">
-                  <span className={cn("truncate text-xs", c.unread ? "text-fg" : "text-muted")}>{c.preview}</span>
+                  <span className={cn("truncate text-xs", c.unread ? "text-fg" : "text-muted")}>{c.fileOnly ? `${c.preview}${t("fileSent")}` : c.preview}</span>
                   {c.unread > 0 && <span className="ms-auto rounded bg-primary-solid px-1.5 py-0.5 text-[10px] font-semibold text-primary-fg tabular" aria-label={t("unread", { n: c.unread })}>{c.unread}</span>}
                 </span>
               </span>

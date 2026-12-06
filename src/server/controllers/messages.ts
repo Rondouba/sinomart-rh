@@ -19,7 +19,8 @@ export async function newConversation(_: ActionResult | null, fd: FormData): Pro
 export async function postMessage(_: ActionResult | null, fd: FormData): Promise<ActionResult<ThreadMessage>> {
   return run(async () => {
     const user = await actor();
-    const m = await sendMessage(user, uuid.parse(fd.get("conversationId")), str(fd, "body"));
+    const files = fd.getAll("files").filter((f): f is File => typeof f !== "string");
+    const m = await sendMessage(user, uuid.parse(fd.get("conversationId")), str(fd, "body"), files);
     return { ok: true, data: m, refresh: false };
   });
 }
