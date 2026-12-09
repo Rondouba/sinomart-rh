@@ -2,7 +2,7 @@ import { and, asc, isNull, ne, sql } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { KeyRound, Trash2, CalendarPlus } from "lucide-react";
 import { db, schema } from "@/server/db";
-import { isDG, requireAdminPage } from "@/server/auth/rbac";
+import { isAdmin, requireAdminPage } from "@/server/auth/rbac";
 import { demoCount, listUsers, pendingResets, recentLogins } from "@/server/services/users";
 import { getSettings } from "@/server/services/settings";
 import { listPositions } from "@/server/services/teams";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { PresenceDot } from "@/components/app/presence";
-import { BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
+import { BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewPositionForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
 import { deleteHoliday, purgeDemoAction, toggleUser } from "@/server/controllers/settings";
 import { positionLabel } from "@/components/app/labels";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -26,7 +26,8 @@ const TABS = ["accounts", "resets", "holidays", "positions", "parameters", "logi
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireAdminPage();
   const t = await getTranslations();
-  const dg = isDG(user.role);
+  // RG34 : droits identiques pour le Responsable du personnel et le Directeur général.
+  const dg = isAdmin(user.role);
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "accounts";
   const resets = await pendingResets();
@@ -130,8 +131,8 @@ async function Positions(dg: boolean) {
   return (
     <CardBody className="space-y-3">
       <p className="text-sm text-muted">{t("settings.positionsHint")}</p>
-      {rows.map((p) => <PositionForm key={p.id} id={p.id} code={p.code} label={positionLabel(t, t.has, p.code, p.name)} name={p.name} minStaff={p.minStaff} disabled={!dg} />)}
-      {!dg && <Alert tone="info">{t("settings.dgOnly")}</Alert>}
+      {rows.map((p) => <PositionForm key={p.id} id={p.id} code={p.code} label={positionLabel(t, t.has, p.code, p.name)} name={p.name} minStaff={p.minStaff} disabled={!dg} active={p.isActive} />)}
+      {dg && <NewPositionForm />}
     </CardBody>
   );
 }

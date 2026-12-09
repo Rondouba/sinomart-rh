@@ -1,11 +1,12 @@
 import "server-only";
 import { and, asc, eq, gt, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Tx } from "@/server/db";
-import { AppError, getScope, isDG } from "@/server/auth/rbac";
+import { AppError, getScope, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { EmployeeInput } from "@/server/validation";
 import { audit } from "./audit";
 import { todayNdjamena } from "./rules";
+import { hasPhoto, savePhoto } from "./employee-photos";
 
 export type EmployeeFilters = { q?: string; positionId?: number; teamId?: string; status?: string };
 
@@ -32,9 +33,10 @@ export async function listEmployees(user: CurrentUser, f: EmployeeFilters) {
     id: schema.employees.id, matricule: schema.employees.matricule, firstName: schema.employees.firstName, lastName: schema.employees.lastName,
     altName: schema.employees.altName, role: schema.employees.role, status: schema.employees.status, phone: schema.employees.phone,
     positionCode: schema.positions.code, positionName: schema.positions.name, teamName: schema.teams.name, teamId: schema.employees.teamId,
-    isDemo: schema.employees.isDemo,
+    isDemo: schema.employees.isDemo, restWeekday: schema.employees.restWeekday,
+    hasPhoto: sql<boolean>`exists (select 1 from employee_photos p where p.employee_id = ${schema.employees.id})`,
   }).from(schema.employees)
-    .innerJoin(schema.positions, eq(schema.positions.id, schema.employees.positionId))
+    .leftJoin(schema.positions, eq(schema.positions.id, schema.employees.positionId))
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
     .where(and(...where))
     .orderBy(asc(schema.employees.lastName), asc(schema.employees.firstName))
@@ -42,9 +44,10 @@ export async function listEmployees(user: CurrentUser, f: EmployeeFilters) {
 }
 
 export async function getEmployee(id: string) {
-  const [row] = await db.select({ e: schema.employees, positionCode: schema.positions.code, positionName: schema.positions.name, teamName: schema.teams.name })
+  const [row] = await db.select({ e: schema.employees, positionCode: schema.positions.code, positionName: schema.positions.name, teamName: schema.teams.name,
+    hasPhoto: sql<boolean>`exists (select 1 from employee_photos p where p.employee_id = ${schema.employees.id})` })
     .from(schema.employees)
-    .innerJoin(schema.positions, eq(schema.positions.id, schema.employees.positionId))
+    .leftJoin(schema.positions, eq(schema.positions.id, schema.employees.positionId))
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
     .where(eq(schema.employees.id, id));
   return row ?? null;
@@ -75,17 +78,37 @@ async function recordAssignment(tx: Tx, employeeId: string, teamId: string | nul
   await tx.insert(schema.assignments).values({ employeeId, teamId, role, fromDate: today });
 }
 
-async function checkTeamPosition(tx: Tx, teamId: string | null, positionId: number) {
-  if (!teamId) return;
+/** Le poste peut rester vide ; s'il manque et qu'une équipe est choisie, il est celui de l'équipe. */
+async function resolvePosition(tx: Tx, teamId: string | null, positionId: number | null) {
+  if (!teamId) return positionId;
   const [team] = await tx.select({ positionId: schema.teams.positionId }).from(schema.teams).where(eq(schema.teams.id, teamId));
   if (!team) throw new AppError("errors.teamNotFound");
-  if (team.positionId !== positionId) throw new AppError("errors.teamPositionMismatch");
+  if (positionId !== null && team.positionId !== positionId) throw new AppError("errors.teamPositionMismatch");
+  return team.positionId;
 }
 
-export async function createEmployee(user: CurrentUser, input: EmployeeInput) {
+/** RG28 — matricule attribué s'il n'est pas saisi : SM-0001, à la suite du plus grand numéro SM existant. */
+async function nextMatricule(tx: Tx) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('employees.matricule'))`);
+  const [{ n }] = await tx.select({ n: sql<number>`coalesce(max((substring(${schema.employees.matricule} from '^SM-([0-9]+)$'))::int), 0)` }).from(schema.employees);
+  return `SM-${String(Number(n) + 1).padStart(4, "0")}`;
+}
+
+async function assertUniqueMatricule(tx: Tx, matricule: string, exceptId?: string) {
+  const [dup] = await tx.select({ id: schema.employees.id }).from(schema.employees)
+    .where(and(sql`upper(${schema.employees.matricule}) = ${matricule}`, exceptId ? ne(schema.employees.id, exceptId) : undefined));
+  if (dup) throw new AppError("errors.duplicateMatricule");
+}
+
+/** `imported` : fiche venant de l'import initial, dont la photo est ajoutée ensuite (F305). */
+export async function createEmployee(user: CurrentUser, input: EmployeeInput, photo: Buffer | null, imported = false) {
+  if (!photo && !imported) throw new AppError("errors.photoRequired");
   return db.transaction(async (tx) => {
-    await checkTeamPosition(tx, input.teamId, input.positionId);
-    const [row] = await tx.insert(schema.employees).values({ ...input, matricule: input.matricule.toUpperCase() }).returning();
+    const positionId = await resolvePosition(tx, input.teamId, input.positionId);
+    const matricule = input.matricule ? input.matricule.toUpperCase() : await nextMatricule(tx);
+    await assertUniqueMatricule(tx, matricule);
+    const [row] = await tx.insert(schema.employees).values({ ...input, positionId, matricule }).returning();
+    if (photo) await savePhoto(tx, row.id, photo);
     await syncLeadership(tx, row.id, input.teamId, input.role, null);
     await recordAssignment(tx, row.id, input.teamId, input.role);
     await audit(tx, user, { action: "employee.create", entity: "employee", entityId: row.id, employeeId: row.id, after: row });
@@ -93,13 +116,17 @@ export async function createEmployee(user: CurrentUser, input: EmployeeInput) {
   });
 }
 
-export async function updateEmployee(user: CurrentUser, id: string, input: EmployeeInput) {
+export async function updateEmployee(user: CurrentUser, id: string, input: EmployeeInput, photo: Buffer | null) {
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
     if (!before) throw new AppError("errors.notFound");
     if (before.status === "LEFT") throw new AppError("errors.employeeLeft");
-    await checkTeamPosition(tx, input.teamId, input.positionId);
-    const [after] = await tx.update(schema.employees).set({ ...input, matricule: input.matricule.toUpperCase(), updatedAt: new Date() })
+    const positionId = await resolvePosition(tx, input.teamId, input.positionId);
+    const matricule = input.matricule ? input.matricule.toUpperCase() : before.matricule;
+    if (matricule !== before.matricule) await assertUniqueMatricule(tx, matricule, id);
+    if (photo) await savePhoto(tx, id, photo);
+    else if (!(await hasPhoto(tx, id))) throw new AppError("errors.photoRequired");
+    const [after] = await tx.update(schema.employees).set({ ...input, positionId, matricule, updatedAt: new Date() })
       .where(eq(schema.employees.id, id)).returning();
     if (before.teamId !== input.teamId || before.role !== input.role) {
       await syncLeadership(tx, id, input.teamId, input.role, before.teamId);
@@ -121,11 +148,11 @@ export async function deactivateEmployee(user: CurrentUser, id: string, exitDate
     const linked = await tx.select().from(schema.users).where(eq(schema.users.employeeId, id));
     for (const u of linked) {
       if (u.id === user.id) throw new AppError("errors.selfAction");
-      if (u.role !== "CHEF_EQUIPE" && u.role !== "EMPLOYE" && !isDG(user.role)) throw new AppError("errors.forbidden");
-      if (u.role === "DIRECTEUR_GENERAL") {
+      if (!isAdmin(user.role)) throw new AppError("errors.forbidden");
+      if (u.role === "DIRECTEUR_GENERAL" || u.role === "RESP_PERSONNEL") {
         const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.users)
-          .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true), ne(schema.users.id, u.id)));
-        if (n < 1) throw new AppError("errors.lastDG");
+          .where(and(inArray(schema.users.role, ["DIRECTEUR_GENERAL", "RESP_PERSONNEL"]), eq(schema.users.isActive, true), ne(schema.users.id, u.id)));
+        if (n < 1) throw new AppError("errors.lastAdmin");
       }
     }
     await tx.update(schema.employees).set({ status: "LEFT", exitDate, exitReason: reason, updatedAt: new Date() }).where(eq(schema.employees.id, id));

@@ -75,12 +75,63 @@ export async function deleteHoliday(_: ActionResult | null, fd: FormData): Promi
 
 export async function savePosition(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor(["DIRECTEUR_GENERAL"]);
+    const user = await actor(ADMINS);
     const v = z.object({ id: z.coerce.number().int().positive(), name: reqText(60), minStaff: z.coerce.number().int().min(0).max(500) })
       .parse({ id: fd.get("id"), name: fd.get("name"), minStaff: fd.get("minStaff") });
     const [before] = await db.select().from(schema.positions).where(eq(schema.positions.id, v.id));
     await db.update(schema.positions).set({ name: v.name, minStaff: v.minStaff }).where(eq(schema.positions.id, v.id));
     await audit(db, user, { action: "position.update", entity: "position", entityId: String(v.id), before, after: v });
+    return { ok: true, message: "success.saved" };
+  });
+}
+
+/** Code interne d'un nouveau poste, tiré de son nom (lettres et chiffres en majuscules, sans accent). */
+function positionCode(name: string) {
+  const base = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24);
+  return base || "POSTE";
+}
+
+export async function addPosition(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({ name: reqText(60), minStaff: z.coerce.number().int().min(0).max(500) }).parse({ name: fd.get("name"), minStaff: fd.get("minStaff") || 0 });
+    const base = positionCode(v.name);
+    const taken = new Set((await db.select({ code: schema.positions.code }).from(schema.positions)).map((p) => p.code));
+    let code = base;
+    for (let i = 2; taken.has(code); i++) code = `${base}_${i}`;
+    const [row] = await db.insert(schema.positions).values({ code, name: v.name, minStaff: v.minStaff }).returning();
+    await audit(db, user, { action: "position.create", entity: "position", entityId: String(row.id), after: row });
+    return { ok: true, message: "success.created" };
+  });
+}
+
+/** Un poste sans employé ni équipe est supprimé ; sinon il est désactivé et son historique conservé. */
+export async function removePosition(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const id = z.coerce.number().int().positive().parse(fd.get("id"));
+    return db.transaction(async (tx) => {
+      const [before] = await tx.select().from(schema.positions).where(eq(schema.positions.id, id)).for("update");
+      if (!before) throw new AppError("errors.notFound");
+      const [{ used }] = await tx.select({ used: sql<number>`(select count(*) from employees where position_id = ${id}) + (select count(*) from teams where position_id = ${id})` }).from(sql`(select 1) as one`);
+      if (Number(used) === 0) {
+        await tx.delete(schema.positions).where(eq(schema.positions.id, id));
+        await audit(tx, user, { action: "position.delete", entity: "position", entityId: String(id), before });
+        return { ok: true, message: "success.removed" };
+      }
+      await tx.update(schema.positions).set({ isActive: false }).where(eq(schema.positions.id, id));
+      await audit(tx, user, { action: "position.deactivate", entity: "position", entityId: String(id), before });
+      return { ok: true, message: "success.positionDeactivated" };
+    });
+  });
+}
+
+export async function restorePosition(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const id = z.coerce.number().int().positive().parse(fd.get("id"));
+    await db.update(schema.positions).set({ isActive: true }).where(eq(schema.positions.id, id));
+    await audit(db, user, { action: "position.activate", entity: "position", entityId: String(id) });
     return { ok: true, message: "success.saved" };
   });
 }
@@ -91,7 +142,7 @@ const limits: Record<keyof typeof DEFAULT_SETTINGS, [number, number]> = {
 
 export async function saveSettings(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor(["DIRECTEUR_GENERAL"]);
+    const user = await actor(ADMINS);
     const fields: Record<string, string> = {};
     const values: Record<string, number> = {};
     for (const [k, [min, max]] of Object.entries(limits)) {
@@ -113,7 +164,7 @@ export async function saveSettings(_: ActionResult | null, fd: FormData): Promis
 
 export async function purgeDemoAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await actor(["DIRECTEUR_GENERAL"]);
+    const user = await actor(ADMINS);
     if (str(fd, "confirm") !== "OK") throw new AppError("errors.invalidField");
     await purgeDemo(user);
     return { ok: true, message: "success.demoPurged" };

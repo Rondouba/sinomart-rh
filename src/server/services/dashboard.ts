@@ -26,13 +26,20 @@ export async function dashboardData(user: CurrentUser) {
   ]);
   const resting = new Set(restToday.map((r) => r.employeeId));
   const absentFull = new Set(absToday.filter((a) => Number(a.amount) >= 1).map((a) => a.employeeId));
-  const byPosition = positions.map((p) => {
+  type PositionLine = { id: number; code: string | null; name: string | null; minStaff: number; total: number; rest: number; absent: number; expected: number; below: boolean };
+  const byPosition: PositionLine[] = positions.map((p) => {
     const list = emps.filter((e) => e.positionId === p.id);
     const rest = list.filter((e) => resting.has(e.id)).length;
     const absent = list.filter((e) => absentFull.has(e.id)).length;
     const expected = list.length - rest - absent;
     return { id: p.id, code: p.code, name: p.name, minStaff: p.minStaff, total: list.length, rest, absent, expected, below: p.minStaff > 0 && expected < p.minStaff && !holiday[0]?.isOff };
   }).filter((p) => p.total > 0 || admin);
+  // Employés enregistrés sans poste (le poste est facultatif, RG44).
+  const unassigned = emps.filter((e) => e.positionId === null);
+  if (unassigned.length) {
+    const rest = unassigned.filter((e) => resting.has(e.id)).length, absent = unassigned.filter((e) => absentFull.has(e.id)).length;
+    byPosition.push({ id: 0, code: null, name: null, minStaff: 0, total: unassigned.length, rest, absent, expected: unassigned.length - rest - absent, below: false });
+  }
   const absentList = absToday.map((a) => ({ ...emps.find((e) => e.id === a.employeeId)!, type: visibleAbsenceType(a.type, admin), amount: Number(a.amount) }))
     .sort((a, b) => a.lastName.localeCompare(b.lastName));
 
@@ -43,7 +50,7 @@ export async function dashboardData(user: CurrentUser) {
   ]);
 
   const alerts: { kind: string; params?: Record<string, string | number>; href: string }[] = [];
-  for (const p of byPosition) if (p.below) alerts.push({ kind: "understaffed", params: { position: p.code, expected: p.expected, min: p.minStaff }, href: "/planning" });
+  for (const p of byPosition) if (p.below) alerts.push({ kind: "understaffed", params: { position: p.code ?? "", expected: p.expected, min: p.minStaff }, href: "/planning" });
   if (admin) {
     const old = new Date(Date.now() - settings.pendingAlertHours * 3600000);
     const [[{ late }], [{ resets }]] = await Promise.all([

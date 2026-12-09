@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Activity,
+  Bell,
   Clock,
   MessagesSquare,
   LayoutDashboard, Users, Network, CalendarDays, FileText, CheckSquare, BarChart3, Settings, ScrollText, Menu, X, LogOut, UserRound,
@@ -17,7 +18,7 @@ import { StatusMenu } from "./status-menu";
 import { NotificationBell } from "./notification-bell";
 import { logout } from "@/server/controllers/auth";
 
-const ICONS = { overtime: Clock, presence: Activity, messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
+const ICONS = { notifications: Bell, overtime: Clock, presence: Activity, messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
 export function AppShell({ nav, user, unread, children, status }: {

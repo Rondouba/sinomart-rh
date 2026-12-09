@@ -18,7 +18,7 @@ import { copyPrevious, returnPlanning, saveRest, submitPlanning, validatePlannin
 
 type Row = {
   id: string; firstName: string; lastName: string; matricule: string; role: string; hireDate: string; exitDate: string | null;
-  rest: string[]; absences: { date: string; type: string; amount: number; fromRequest: boolean }[]; quota: number; restCount: number; absent: number; balance: number;
+  rest: string[]; suggestedRest: string[]; absences: { date: string; type: string; amount: number; fromRequest: boolean }[]; quota: number; restCount: number; absent: number; balance: number;
   violations: { start: string; end: string }[]; restMismatch: boolean;
   wishes: { id: string; date: string; note: string | null; status: "PENDING" | "ACCEPTED" | "DECLINED" }[];
 };
@@ -38,7 +38,9 @@ const toneBg: Record<string, string> = {
 export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
   const t = useTranslations();
   const initial = useMemo(() => Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])), [data.rows]);
-  const [rest, setRest] = useState<Record<string, Set<string>>>(() => Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest)])));
+  // Repos habituels proposés d'office (RG05) : la grille les affiche comme une modification à enregistrer.
+  const [rest, setRest] = useState<Record<string, Set<string>>>(() => Object.fromEntries(data.rows.map((r) => [r.id, new Set(r.rest.length ? r.rest : r.suggestedRest)])));
+  const suggested = data.rows.some((r) => r.rest.length === 0 && r.suggestedRest.length > 0);
   const holiday = useMemo(() => new Map(data.holidays.map((h) => [h.date, h])), [data.holidays]);
   const restOf = (id: string) => rest[id] ?? initial[id] ?? new Set<string>();
   const dirty = data.rows.some((r) => {
@@ -107,7 +109,7 @@ export function PlanningGrid({ data, admin }: { data: Data; admin: boolean }) {
 
       {(anyViolation || data.understaffed.length > 0 || dirty) && (
         <div className="space-y-2 border-b border-border p-4">
-          {dirty && <Alert tone="info">{t("planning.unsaved")}</Alert>}
+          {dirty && <Alert tone="info">{suggested ? t("planning.suggestedRest") : t("planning.unsaved")}</Alert>}
           {anyViolation && <Alert tone="danger" title={t("planning.violationTitle")}>{t("planning.violationText")}</Alert>}
           {data.understaffed.length > 0 && <Alert tone="warning" title={t("planning.understaffedTitle", { min: data.team.minStaff })}>{data.understaffed.map(fmtDate).join(" · ")}</Alert>}
         </div>

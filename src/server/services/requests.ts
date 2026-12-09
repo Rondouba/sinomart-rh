@@ -1,8 +1,10 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { after } from "next/server";
+import { sendDecisionEmails } from "./decision-mail";
 import { db, schema, type Tx } from "@/server/db";
-import { AppError, assertEmployeeAccess, getScope, isAdmin, isDG } from "@/server/auth/rbac";
+import { AppError, assertEmployeeAccess, getScope, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { AbsenceType } from "@/server/db/schema";
 import { audit } from "./audit";
@@ -110,8 +112,8 @@ export async function decideRequest(user: CurrentUser, id: string, approve: bool
     const [target] = await tx.select({ employeeId: schema.requests.employeeId, requestedBy: schema.requests.requestedBy })
       .from(schema.requests).where(eq(schema.requests.id, id));
     if (!target) throw new AppError("errors.notFound");
-    // Séparation des tâches : un responsable ne statue pas sur une demande qui le concerne.
-    if (!isDG(user.role) && (target.requestedBy === user.id || (user.employeeId && target.employeeId === user.employeeId))) {
+    // Séparation des tâches (RG34) : aucun administrateur ne statue sur une demande qui le concerne ; l'autre le fait.
+    if ((target.requestedBy === user.id || (user.employeeId && target.employeeId === user.employeeId))) {
       throw new AppError("errors.ownRequest");
     }
     await lockEmployee(tx, target.employeeId);
@@ -148,12 +150,14 @@ export async function decideRequest(user: CurrentUser, id: string, approve: bool
     await notifyUsers(tx, [row.requestedBy], approve ? "requestApproved" : "requestRejected", { number: row.number }, `/requests?focus=${row.id}`);
     await audit(tx, user, { action: approve ? "request.approve" : "request.reject", entity: "request", entityId: row.id, employeeId: row.employeeId, after: { comment } });
   });
+  // RG47 : e-mail envoyé une fois la décision enregistrée, sans retarder la réponse.
+  after(() => sendDecisionEmails(id, approve ? "approved" : "rejected").catch((e) => console.error("[mail]", e)));
 }
 
 /** RG17 — annulation : chef tant qu'en attente ; administrateur après accord, avec motif. */
 export async function cancelRequest(user: CurrentUser, id: string, reason: string | null) {
   const admin = isAdmin(user.role);
-  await db.transaction(async (tx) => {
+  const wasApproved = await db.transaction(async (tx) => {
     const [row] = await tx.select().from(schema.requests).where(eq(schema.requests.id, id)).for("update");
     if (!row) throw new AppError("errors.notFound");
     await assertEmployeeAccess(user, row.employeeId);
@@ -168,7 +172,9 @@ export async function cancelRequest(user: CurrentUser, id: string, reason: strin
       .where(eq(schema.requests.id, row.id));
     if (row.requestedBy !== user.id) await notifyUsers(tx, [row.requestedBy], "requestCancelled", { number: row.number }, `/requests?focus=${row.id}`);
     await audit(tx, user, { action: "request.cancel", entity: "request", entityId: row.id, employeeId: row.employeeId, before: { status: row.status }, after: { reason } });
+    return row.status === "APPROVED";
   });
+  if (wasApproved) after(() => sendDecisionEmails(id, "cancelled").catch((e) => console.error("[mail]", e)));
 }
 
 const requester = alias(schema.users, "requester");

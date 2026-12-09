@@ -30,7 +30,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: SP
     listPositions(),
     admin ? listTeams() : Promise.resolve([]),
   ]);
-  const pos = (c: string, n: string) => positionLabel(t, t.has, c, n);
+  const pos = (c: string | null, n: string | null) => positionLabel(t, t.has, c, n);
   return (
     <>
       <PageHeader title={t("nav.employees")} description={t("employees.subtitle", { n: rows.length })}
@@ -72,10 +72,10 @@ export default async function EmployeesPage({ searchParams }: { searchParams: SP
                 <Tr key={e.id}>
                   <Td>
                     <Link href={`/employees/${e.id}`} className="flex items-center gap-3 font-medium hover:text-primary">
-                      <Avatar text={initials(e.firstName, e.lastName)} />
+                      <Avatar text={initials(e.firstName, e.lastName)} src={e.hasPhoto ? `/api/employees/${e.id}/photo` : null} />
                       <span className="min-w-0">
                         <span className="block truncate">{e.firstName} {e.lastName}</span>
-                        <span className="block truncate text-xs font-normal text-muted tabular">{e.phone}</span>
+                        <span className="block truncate text-xs font-normal text-muted tabular">{e.phone ?? ""}</span>
                       </span>
                     </Link>
                   </Td>

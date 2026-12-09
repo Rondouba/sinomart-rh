@@ -9,7 +9,9 @@ import type { CurrentUser } from "@/server/auth/session";
 import { employeeSchema } from "@/server/validation";
 import { createEmployee } from "./employees";
 
-export const IMPORT_COLUMNS = ["matricule", "nom", "prenom", "nom_autre_ecriture", "sexe", "poste", "equipe", "role", "type_contrat", "date_embauche", "telephone", "contact_urgence"] as const;
+export const IMPORT_COLUMNS = ["matricule", "nom", "prenom", "nom_autre_ecriture", "sexe", "poste", "equipe", "role", "type_contrat", "date_embauche", "telephone", "email", "jour_repos", "contact_urgence"] as const;
+
+const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 function cellText(v: unknown): string {
   if (v == null) return "";
@@ -52,7 +54,7 @@ export async function importEmployees(user: CurrentUser, file: File) {
   if (rows.length < 2) throw new AppError("errors.importEmpty");
   const header = rows[0].map((h) => h.toLowerCase().trim());
   const idx = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c, header.indexOf(c)]));
-  if (idx.matricule < 0 || idx.nom < 0 || idx.prenom < 0) throw new AppError("errors.importHeader");
+  if (idx.nom < 0 || idx.prenom < 0) throw new AppError("errors.importHeader");
   if (rows.length > 1001) throw new AppError("errors.importTooMany");
 
   const positions = await db.select().from(schema.positions);
@@ -66,16 +68,17 @@ export async function importEmployees(user: CurrentUser, file: File) {
     const get = (c: (typeof IMPORT_COLUMNS)[number]) => (idx[c] >= 0 ? (r[idx[c]] ?? "").trim() : "");
     const pos = positions.find((p) => norm(p.name) === norm(get("poste")) || norm(p.code) === norm(get("poste")));
     const team = get("equipe") ? teams.find((t) => norm(t.name) === norm(get("equipe"))) : undefined;
-    if (!pos) { errors.push({ line: i + 1, message: "errors.importPosition" }); continue; }
+    if (get("poste") && !pos) { errors.push({ line: i + 1, message: "errors.importPosition" }); continue; }
     if (get("equipe") && !team) { errors.push({ line: i + 1, message: "errors.importTeam" }); continue; }
     const parsed = employeeSchema.safeParse({
       matricule: get("matricule"), lastName: get("nom").toUpperCase(), firstName: get("prenom"), altName: get("nom_autre_ecriture"),
-      sex: get("sexe").toUpperCase(), positionId: pos.id, teamId: team?.id ?? "", role: norm(get("role")) === "chef" ? "LEADER" : "MEMBER",
-      contractType: get("type_contrat").toUpperCase() || "CDI", hireDate: toISO(get("date_embauche")), phone: get("telephone"),
+      sex: get("sexe").toUpperCase(), positionId: pos?.id ?? "", teamId: team?.id ?? "", role: norm(get("role")) === "chef" ? "LEADER" : "MEMBER",
+      contractType: get("type_contrat").toUpperCase(), hireDate: toISO(get("date_embauche")), phone: get("telephone"), email: get("email"),
+      restWeekday: JOURS.indexOf(norm(get("jour_repos"))) >= 0 ? JOURS.indexOf(norm(get("jour_repos"))) + 1 : get("jour_repos"),
       emergencyContact: get("contact_urgence"), status: "ACTIVE",
     });
     if (!parsed.success) { errors.push({ line: i + 1, message: parsed.error.issues[0]?.message?.startsWith("errors.") ? parsed.error.issues[0].message : "errors.invalidField" }); continue; }
-    try { const row = await createEmployee(user, parsed.data); createdIds.push(row.id); created++; }
+    try { const row = await createEmployee(user, parsed.data, null, true); createdIds.push(row.id); created++; }
     catch (e) {
       const code = (e as { cause?: { code?: string }; code?: string })?.cause?.code ?? (e as { code?: string })?.code;
       errors.push({ line: i + 1, message: code === "23505" ? "errors.duplicateMatricule" : e instanceof AppError ? e.code : "errors.unexpected" });
@@ -91,7 +94,7 @@ export function importTemplate() {
     sheetName: "Personnel",
     rows: [
       [...IMPORT_COLUMNS],
-      ["SM-0042", "ABAKAR", "Fatimé", "", "F", "Caisse", "Caisse A", "membre", "CDI", "15/03/2024", "+235 66 00 00 00", "Mahamat, +235 99 00 00 00"],
+      ["", "ABAKAR", "Fatimé", "", "F", "Caisse", "Caisse A", "membre", "", "15/03/2024", "+235 66 00 00 00", "", "dimanche", "Mahamat, +235 99 00 00 00"],
     ],
     widths: IMPORT_COLUMNS.map(() => 20),
   });

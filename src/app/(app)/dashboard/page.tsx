@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { AlertTriangle, CalendarOff, CheckCircle2, ClipboardList, UserCheck, Users, ChevronRight, PartyPopper } from "lucide-react";
+import { AlertTriangle, CalendarOff, CheckCircle2, ClipboardList, UserCheck, UserX, Users, ChevronRight, PartyPopper } from "lucide-react";
 import { requireUser, isAdmin } from "@/server/auth/rbac";
 import { dashboardData } from "@/server/services/dashboard";
 import { MySpace } from "./my-space";
@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   const t = await getTranslations();
   const d = await dashboardData(user);
   const admin = isAdmin(user.role);
-  const pos = (code: string, name: string) => positionLabel(t, t.has, code, name);
+  const pos = (code: string | null, name: string | null) => positionLabel(t, t.has, code, name);
   return (
     <>
       <PageHeader
@@ -33,10 +33,11 @@ export default async function DashboardPage() {
         </>}
       />
       {d.holiday && <div className="mb-6"><Alert tone="info" title={t("dashboard.holidayToday", { name: d.holiday.name })}><span className="inline-flex items-center gap-1.5"><PartyPopper className="h-4 w-4" />{d.holiday.isOff ? t("dashboard.holidayOff") : t("dashboard.holidayWorked")}</span></Alert></div>}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <Stat label={t("dashboard.totalStaff")} value={d.totals.total} hint={t("dashboard.totalStaffHint")} icon={Users} tone="primary" href="/employees" />
         <Stat label={t("dashboard.expected")} value={d.totals.expected} hint={t("dashboard.expectedHint", { total: d.totals.total })} icon={UserCheck} tone="success" />
         <Stat label={t("dashboard.resting")} value={d.totals.rest} icon={CalendarOff} tone="info" href="/planning" />
-        <Stat label={t("dashboard.absent")} value={d.totals.absent} icon={Users} tone="warning" />
+        <Stat label={t("dashboard.absent")} value={d.totals.absent} icon={UserX} tone="warning" />
         <Stat label={t("dashboard.pending")} value={d.totals.pending} icon={ClipboardList} tone="primary" href={admin ? "/approvals" : "/requests?status=PENDING"} />
       </div>
 

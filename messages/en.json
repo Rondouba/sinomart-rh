@@ -60,7 +60,8 @@
     "tabs": "Tabs",
     "back": "Back",
     "seeAll": "See all",
-    "name": "Name"
+    "name": "Name",
+    "delete": "Delete"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -78,7 +79,8 @@
     "messages": "Messages",
     "presence": "Presence",
     "overtime": "Overtime",
-    "myOvertime": "My overtime"
+    "myOvertime": "My overtime",
+    "notifications": "Notifications"
   },
   "roles": {
     "CHEF_EQUIPE": "Team leader",
@@ -223,7 +225,9 @@
       "passwordResets": "{n, plural, one {# password reset request} other {# password reset requests}}",
       "nextMonthNotValidated": "{n, plural, one {# team has} other {# teams have}} no approved schedule for next month",
       "schedulesToValidate": "{n, plural, one {# submitted schedule awaits} other {# submitted schedules await}} your approval"
-    }
+    },
+    "totalStaff": "Total staff",
+    "totalStaffHint": "Active employees"
   },
   "employees": {
     "subtitle": "{n, plural, =0 {No employees} one {# employee} other {# employees}}",
@@ -241,7 +245,7 @@
     "lastName": "Last name",
     "firstName": "First name",
     "altName": "Name in another script",
-    "altNameHint": "Optional, for example in Chinese or Arabic characters.",
+    "altNameHint": "Optional, for example in Chinese characters.",
     "sex": "Sex",
     "female": "Female",
     "male": "Male",
@@ -280,7 +284,20 @@
     "access": "Application access",
     "noAccess": "No access yet.",
     "accountActive": "Active account",
-    "accountDisabled": "Disabled account"
+    "accountDisabled": "Disabled account",
+    "restWeekday": "Rest day",
+    "restWeekdayHint": "Usual rest day, proposed automatically in the schedule.",
+    "noRestWeekday": "Not set",
+    "contractPending": "No contract yet",
+    "photoMissing": "Photo missing: add it by editing the record.",
+    "photo": "Photo",
+    "photoHint": "JPEG, PNG or WebP, 2 MB max. On a phone you can take the picture directly.",
+    "optionalFields": "Optional information",
+    "matriculeHint": "Leave empty for automatic numbering (SM-0001…).",
+    "noPosition": "No position",
+    "teamSetsPosition": "Choosing a team is enough: its position is used.",
+    "email": "E-mail address",
+    "emailHint": "Receives the decision e-mail for their requests."
   },
   "teams": {
     "subtitle": "A team belongs to one position and has a single leader.",
@@ -324,7 +341,8 @@
     "noMembers": "No members in this team.",
     "editValidated": "Edit an approved schedule",
     "editValidatedHint": "The change is logged and recalculates the counters. Please state the reason.",
-    "restOnLeaveHint": "click to make it a rest day (the day is then removed from the leave)"
+    "restOnLeaveHint": "click to make it a rest day (the day is then removed from the leave)",
+    "suggestedRest": "Each employee's usual rest day has been placed. Check it, then save."
   },
   "requests": {
     "subtitle": "Leave requests and regularisations.",
@@ -497,7 +515,12 @@
     "pendingExplain": "The list shows the login and temporary password of everyone who has not signed in yet. Viewing it is recorded in the audit log.",
     "pendingShow": "Show the list",
     "tempHint": "Valid until their first sign-in, when it must be changed. Viewing it is recorded in the audit log.",
-    "tempShow": "Show password"
+    "tempShow": "Show password",
+    "newPosition": "New position",
+    "restorePosition": "Reactivate",
+    "restorePositionTitle": "Reactivate position {name}?",
+    "deletePositionTitle": "Delete position {name}?",
+    "deletePositionHint": "If employees or teams still use it, it will be deactivated and its history kept."
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -550,7 +573,12 @@
     "overtime_record": "Overtime recorded",
     "overtime_approve": "Overtime approved",
     "overtime_reject": "Overtime rejected",
-    "overtime_cancel": "Overtime cancelled"
+    "overtime_cancel": "Overtime cancelled",
+    "position_create": "Position created",
+    "position_delete": "Position deleted",
+    "position_deactivate": "Position deactivated",
+    "position_activate": "Position reactivated",
+    "email_failed": "E-mail not sent"
   },
   "profile": {
     "myFile": "My file",
@@ -575,7 +603,8 @@
     "overtimeCreated": "{name}: {hours} h overtime on {date}, to approve.",
     "overtimeApproved": "Overtime on {date} ({hours} h) approved.",
     "overtimeRejected": "Overtime on {date} ({hours} h) rejected.",
-    "overtimeCancelled": "Overtime on {date} ({hours} h) cancelled."
+    "overtimeCancelled": "Overtime on {date} ({hours} h) cancelled.",
+    "emailFailed": "Decision e-mail not sent for request {number} ({n} failure(s))."
   },
   "success": {
     "saved": "Changes saved.",
@@ -606,7 +635,8 @@
     "noMissingAccount": "All active staff already have access.",
     "statusSaved": "Status updated.",
     "statusSentToo": "Status updated and message sent.",
-    "overtimeSaved": "Overtime saved."
+    "overtimeSaved": "Overtime saved.",
+    "positionDeactivated": "Position still in use: it has been deactivated."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -679,7 +709,11 @@
     "noTempPassword": "No temporary password available: use “Reset”.",
     "invalidHours": "Invalid number of hours: 0.5 to 12, in half hours.",
     "tooOld": "This date is too far in the past.",
-    "overtimeDayCap": "More than 12 overtime hours on a single day."
+    "overtimeDayCap": "More than 12 overtime hours on a single day.",
+    "photoTooLarge": "The photo is larger than 2 MB.",
+    "photoType": "The photo must be a JPEG, PNG or WebP image.",
+    "photoRequired": "A photo is required.",
+    "lastAdmin": "Not possible: at least one administrator must remain active."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",
@@ -831,5 +865,58 @@
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled"
     }
+  },
+  "notifications": {
+    "markUnread": "Mark as unread",
+    "markRead": "Mark as read",
+    "all": "All",
+    "unread": "Unread",
+    "emails": "Sent e-mails",
+    "emailsHint": "Decision e-mails sent to employees and team leaders.",
+    "mailNotConfigured": "E-mail sending not configured",
+    "mailNotConfiguredHint": "Decisions are saved, but no e-mail is sent until RESEND_API_KEY and MAIL_FROM are set in Vercel.",
+    "noEmails": "No e-mail sent yet.",
+    "recipient": "Recipient",
+    "subject": "Subject",
+    "subtitle": "All your notifications, newest first.",
+    "filter": "Filter by type",
+    "emailStatus": {
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "NOT_CONFIGURED": "Not configured",
+      "NO_ADDRESS": "No address"
+    },
+    "group": {
+      "requests": "Requests",
+      "planning": "Schedule and rest",
+      "overtime": "Overtime",
+      "accounts": "Accounts and e-mail"
+    }
+  },
+  "email": {
+    "subject": {
+      "approved": "Request {number} approved",
+      "rejected": "Request {number} rejected",
+      "cancelled": "Request {number} cancelled"
+    },
+    "intro": "Hello,",
+    "decision": {
+      "approved": "Request {number} for {name} was approved by {by} on {date}.",
+      "rejected": "Request {number} for {name} was rejected by {by} on {date}.",
+      "cancelled": "Request {number} for {name}, previously approved, was cancelled by {by} on {date}."
+    },
+    "details": "{type}: from {from} to {to}, {days} day(s).",
+    "reason": "Reason: {reason}",
+    "verify": "Check in Sinomart RH",
+    "footer": "Automatic message from Sinomart RH. The application is authoritative; do not reply to this e-mail."
+  },
+  "weekday": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
   }
 }

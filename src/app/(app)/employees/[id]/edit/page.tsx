@@ -20,9 +20,9 @@ export default async function EditEmployeePage({ params }: { params: Promise<{ i
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t("employees.edit", { name: `${e.firstName} ${e.lastName}` })} />
       <Card><CardBody>
-        <EmployeeForm positions={positions.map((p) => ({ id: p.id, code: p.code, label: positionLabel(t, t.has, p.code, p.name) }))}
+        <EmployeeForm positions={positions.filter((p) => p.isActive || p.id === e.positionId).map((p) => ({ id: p.id, code: p.code, label: positionLabel(t, t.has, p.code, p.name) }))}
           teams={teams.map((x) => ({ id: x.id, name: x.name, positionId: x.positionId }))}
-          defaults={{ ...e }} />
+          defaults={{ ...e, hasPhoto: row.hasPhoto }} />
       </CardBody></Card>
     </div>
   );

@@ -5,19 +5,23 @@ import { employeeSchema, fd2obj, isoDate, reqText, uuid } from "@/server/validat
 import { createMissingAccounts } from "@/server/services/users";
 import { createEmployee, deactivateEmployee, reactivateEmployee, updateEmployee } from "@/server/services/employees";
 import { importEmployees } from "@/server/services/import";
+import { preparePhoto } from "@/server/services/employee-photos";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
 
 export async function saveEmployee(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const user = await actor(ADMINS);
-    const input = employeeSchema.parse(fd2obj(fd));
+    const raw = fd2obj(fd);
+    delete raw.photo;
+    const input = employeeSchema.parse(raw);
+    const photo = await preparePhoto(fd.get("photo"));
     const id = str(fd, "id");
     if (id) {
-      await updateEmployee(user, uuid.parse(id), input);
+      await updateEmployee(user, uuid.parse(id), input, photo);
       return { ok: true, message: "success.saved", redirect: `/employees/${id}` };
     }
-    const row = await createEmployee(user, input);
+    const row = await createEmployee(user, input, photo);
     // Un accès est ouvert d'office (identifiant : matricule) ; le mot de passe provisoire se lit dans Paramètres › Comptes.
     await createMissingAccounts(user, [row.id]);
     return { ok: true, message: "success.created", redirect: `/employees/${row.id}` };

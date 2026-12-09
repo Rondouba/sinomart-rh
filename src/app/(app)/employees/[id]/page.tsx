@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalendarCheck, FilePlus2, MessagesSquare, Paperclip, Pencil, Phone, ShieldAlert, Inbox } from "lucide-react";
-import { assertEmployeeAccess, isAdmin, isDG, requireUser, AppError } from "@/server/auth/rbac";
+import { assertEmployeeAccess, isAdmin, requireUser, AppError } from "@/server/auth/rbac";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { getEmployee } from "@/server/services/employees";
@@ -62,7 +62,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           {e.status !== "LEFT" && <LinkButton href={`/requests/new?employee=${e.id}`} size="sm" variant="soft"><FilePlus2 className="h-4 w-4" />{t("requests.new")}</LinkButton>}
           {admin && e.status !== "LEFT" && <>
             {/* Accès à l'application : créé ici pour une personne qui n'en a pas encore. */}
-            {!account && <NewUserDialog employees={[]} dg={isDG(user.role)} variant="secondary"
+            {!account && <NewUserDialog employees={[]} dg={isAdmin(user.role)} variant="secondary"
               fixedEmployee={{ id: e.id, name: `${e.firstName} ${e.lastName}`, isLeader: e.role === "LEADER" }} />}
             <UnjustifiedDialog employeeId={e.id} today={today} />
             <DisciplinaryDialog employeeId={e.id} today={today} />
@@ -76,7 +76,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardBody className="flex items-start gap-4">
-            <Avatar text={initials(e.firstName, e.lastName)} className="h-14 w-14 text-base" />
+            <Avatar text={initials(e.firstName, e.lastName)} src={row.hasPhoto ? `/api/employees/${e.id}/photo` : null} className="h-20 w-20 text-base" />
             <div className="min-w-0 space-y-1.5">
               <p className="text-sm text-muted tabular">{e.matricule}{e.altName ? ` · ${e.altName}` : ""}</p>
               <div className="flex flex-wrap gap-1.5">
@@ -85,7 +85,10 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                 {e.isDemo && <Badge>{t("common.demo")}</Badge>}
               </div>
               <p className="text-sm">{positionLabel(t, t.has, row.positionCode, row.positionName)} · {row.teamName ?? t("employees.noTeam")}</p>
-              <p className="flex items-center gap-1.5 text-sm text-muted tabular"><Phone className="h-3.5 w-3.5" aria-hidden />{e.phone}</p>
+              {e.phone && <p className="flex items-center gap-1.5 text-sm text-muted tabular"><Phone className="h-3.5 w-3.5" aria-hidden />{e.phone}</p>}
+              {e.email && <p className="truncate text-sm text-muted">{e.email}</p>}
+              <p className="text-sm text-muted">{t("employees.restWeekday")} : {e.restWeekday ? t(`weekday.${e.restWeekday}`) : "—"} · {t("employees.contract")} : {e.contractType ? t(`contract.${e.contractType}`) : t("employees.contractPending")}</p>
+              {!row.hasPhoto && admin && <p className="text-xs text-warning">{t("employees.photoMissing")}</p>}
             </div>
           </CardBody>
         </Card>

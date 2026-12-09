@@ -57,7 +57,12 @@ export function Stat({ label, value, hint, icon: Icon, tone = "primary", href }:
   return href ? <Link href={href} className="block h-full rounded-lg">{inner}</Link> : inner;
 }
 
-export function Avatar({ text, className }: { text: string; className?: string }) {
+/** Initiales, ou photo de l'employé quand elle existe (RG45). */
+export function Avatar({ text, className, src }: { text: string; className?: string; src?: string | null }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" className={cn("h-9 w-9 shrink-0 rounded-full object-cover", className)} />;
+  }
   return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary-soft-fg", className)} aria-hidden>{text}</span>;
 }
 

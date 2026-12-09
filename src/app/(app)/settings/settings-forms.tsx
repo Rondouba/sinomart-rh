@@ -8,7 +8,8 @@ import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form
 import { Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
-import { createAllAccess, exportPendingAccess, showTempPassword, newUser, resetPassword, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+import { addPosition, createAllAccess, exportPendingAccess, showTempPassword, newUser, resetPassword, restorePosition, removePosition, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+import { ActionDialog } from "@/components/ui/action-dialog";
 
 function TempPassword({ password }: { password: string }) {
   const t = useTranslations("settings");
@@ -105,8 +106,28 @@ export function HolidayForm({ icon }: { icon: React.ReactNode }) {
   );
 }
 
-export function PositionForm({ id, code, label, name, minStaff, disabled }: { id: number; code: string; label: string; name: string; minStaff: number; disabled: boolean }) {
+export function NewPositionForm() {
   const t = useTranslations();
+  return (
+    <ActionForm action={addPosition} resetOnSuccess className="flex flex-wrap items-end gap-3 rounded-lg border border-dashed border-border p-3">
+      <div className="min-w-[120px] pb-2.5 text-sm font-semibold">{t("settings.newPosition")}</div>
+      <FormField name="name" label={t("settings.positionName")} required className="min-w-[180px] flex-1"><Input id="new-position-name" name="name" maxLength={60} required /></FormField>
+      <FormField name="minStaff" label={t("settings.minStaff")} className="w-32"><Input id="new-position-min" name="minStaff" type="number" min={0} max={500} defaultValue={0} /></FormField>
+      <SubmitButton>{t("common.add")}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function PositionForm({ id, code, label, name, minStaff, disabled, active = true }: { id: number; code: string; label: string; name: string; minStaff: number; disabled: boolean; active?: boolean }) {
+  const t = useTranslations();
+  if (!active) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
+        <span><span className="font-semibold">{label}</span> <span className="text-muted">({code}) · {t("common.inactive")}</span></span>
+        {!disabled && <ActionDialog label={t("settings.restorePosition")} title={t("settings.restorePositionTitle", { name: label })} action={restorePosition} hidden={{ id: String(id) }} confirmLabel={t("settings.restorePosition")} />}
+      </div>
+    );
+  }
   return (
     <ActionForm action={savePosition} className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-3">
       <input type="hidden" name="id" value={id} />
@@ -114,6 +135,8 @@ export function PositionForm({ id, code, label, name, minStaff, disabled }: { id
       <FormField name="name" label={t("settings.positionName")} className="min-w-[180px] flex-1"><Input id={`name-${id}`} name="name" defaultValue={name} maxLength={60} disabled={disabled} /></FormField>
       <FormField name="minStaff" label={t("settings.minStaff")} className="w-32"><Input id={`min-${id}`} name="minStaff" type="number" min={0} max={500} defaultValue={minStaff} disabled={disabled} /></FormField>
       {!disabled && <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>}
+      {!disabled && <ActionDialog label={t("common.delete")} title={t("settings.deletePositionTitle", { name: label })} description={t("settings.deletePositionHint")}
+        action={removePosition} hidden={{ id: String(id) }} confirmLabel={t("common.delete")} confirmVariant="danger" variant="ghost" />}
     </ActionForm>
   );
 }

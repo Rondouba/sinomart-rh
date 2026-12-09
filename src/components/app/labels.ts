@@ -8,5 +8,5 @@ export const absenceTone: Record<string, Tone> = {
   PERSONAL: "primary", FAMILY_EVENT: "info", SICKNESS: "warning", ANNUAL_LEAVE: "success", UNJUSTIFIED: "danger", SUSPENSION: "danger", UNAVAILABLE: "neutral",
 };
 /** Nom affiché d'un poste : traduction pour les postes standards, sinon le nom saisi. */
-export const positionLabel = (t: (k: string) => string, has: (k: string) => boolean, code: string, name: string) =>
-  has(`positions.${code}`) ? t(`positions.${code}`) : name;
+export const positionLabel = (t: (k: string) => string, has: (k: string) => boolean, code: string | null, name: string | null) =>
+  code === null ? t("employees.noPosition") : has(`positions.${code}`) ? t(`positions.${code}`) : (name ?? code);

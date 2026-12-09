@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
-import { AppError, isDG } from "@/server/auth/rbac";
+import { AppError, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import type { Role } from "@/server/db/schema";
 import { hashPassword, temporaryPassword } from "@/server/auth/password";
@@ -22,12 +22,11 @@ export async function listUsers() {
 }
 
 /**
- * Le responsable du personnel gère les comptes de chef d'équipe et d'employé ; les comptes
- * d'administrateur (responsable du personnel, Directeur général) relèvent du Directeur général.
- * Personne ne modifie son propre compte ici.
+ * RG34 — le Responsable du personnel et le Directeur général gèrent tous les comptes, y compris
+ * l'un celui de l'autre. Personne ne modifie son propre compte ici.
  */
-export function canManageRole(actorRole: Role, targetRole: Role) {
-  return targetRole === "CHEF_EQUIPE" || targetRole === "EMPLOYE" || isDG(actorRole);
+export function canManageRole(actorRole: Role, _targetRole: Role) {
+  return isAdmin(actorRole);
 }
 function assertCanManage(actor: CurrentUser, targetRole: Role, targetId?: string) {
   if (targetId && targetId === actor.id) throw new AppError("errors.selfAction");
@@ -115,11 +114,11 @@ export async function setUserActive(actor: CurrentUser, userId: string, active: 
   if (!u) throw new AppError("errors.notFound");
   assertCanManage(actor, u.role, u.id);
   await db.transaction(async (tx) => {
-    if (!active && u.role === "DIRECTEUR_GENERAL") {
-      // Les comptes DG actifs sont verrouillés : deux désactivations simultanées ne peuvent pas laisser zéro DG.
-      const dgs = await tx.select({ id: schema.users.id }).from(schema.users)
-        .where(and(eq(schema.users.role, "DIRECTEUR_GENERAL"), eq(schema.users.isActive, true))).for("update");
-      if (dgs.filter((d) => d.id !== u.id).length < 1) throw new AppError("errors.lastDG");
+    if (!active && (u.role === "DIRECTEUR_GENERAL" || u.role === "RESP_PERSONNEL")) {
+      // Comptes administrateurs actifs verrouillés : deux désactivations simultanées ne peuvent pas laisser zéro administrateur.
+      const admins = await tx.select({ id: schema.users.id }).from(schema.users)
+        .where(and(inArray(schema.users.role, ["DIRECTEUR_GENERAL", "RESP_PERSONNEL"]), eq(schema.users.isActive, true))).for("update");
+      if (admins.filter((d) => d.id !== u.id).length < 1) throw new AppError("errors.lastAdmin");
     }
     await tx.update(schema.users).set({ isActive: active, failedAttempts: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(schema.users.id, userId));
     if (!active) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
@@ -140,7 +139,7 @@ export async function recentLogins(limit = 50) {
 
 /** Suppression des données fictives de démonstration (Directeur général uniquement). */
 export async function purgeDemo(actor: CurrentUser) {
-  if (!isDG(actor.role)) throw new AppError("errors.forbidden");
+  if (!isAdmin(actor.role)) throw new AppError("errors.forbidden");
   await db.transaction(async (tx) => {
     const emps = await tx.select({ id: schema.employees.id }).from(schema.employees).where(eq(schema.employees.isDemo, true));
     const ids = emps.map((e) => e.id);

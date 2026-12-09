@@ -60,7 +60,8 @@
     "tabs": "Onglets",
     "back": "Retour",
     "seeAll": "Tout voir",
-    "name": "Nom"
+    "name": "Nom",
+    "delete": "Supprimer"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -78,7 +79,8 @@
     "messages": "Messagerie",
     "presence": "Présence",
     "overtime": "Heures supplémentaires",
-    "myOvertime": "Mes heures sup."
+    "myOvertime": "Mes heures sup.",
+    "notifications": "Notifications"
   },
   "roles": {
     "CHEF_EQUIPE": "Chef d'équipe",
@@ -223,7 +225,9 @@
       "passwordResets": "{n, plural, one {# demande} other {# demandes}} de réinitialisation de mot de passe",
       "nextMonthNotValidated": "{n, plural, one {# équipe n'a} other {# équipes n'ont}} pas de planning validé pour le mois prochain",
       "schedulesToValidate": "{n, plural, one {# planning soumis attend} other {# plannings soumis attendent}} votre validation"
-    }
+    },
+    "totalStaff": "Effectif total",
+    "totalStaffHint": "Employés en activité"
   },
   "employees": {
     "subtitle": "{n, plural, =0 {Aucun employé} one {# employé} other {# employés}}",
@@ -241,7 +245,7 @@
     "lastName": "Nom",
     "firstName": "Prénom",
     "altName": "Nom dans une autre écriture",
-    "altNameHint": "Facultatif, par exemple en caractères chinois ou arabes.",
+    "altNameHint": "Facultatif, par exemple en caractères chinois.",
     "sex": "Sexe",
     "female": "Femme",
     "male": "Homme",
@@ -280,7 +284,20 @@
     "access": "Accès à l'application",
     "noAccess": "Aucun accès pour le moment.",
     "accountActive": "Compte actif",
-    "accountDisabled": "Compte désactivé"
+    "accountDisabled": "Compte désactivé",
+    "restWeekday": "Jour de repos",
+    "restWeekdayHint": "Jour de repos habituel, proposé automatiquement dans le planning.",
+    "noRestWeekday": "Non défini",
+    "contractPending": "Pas encore de contrat",
+    "photoMissing": "Photo manquante : à ajouter en modifiant la fiche.",
+    "photo": "Photo",
+    "photoHint": "JPEG, PNG ou WebP, 2 Mo au plus. Sur téléphone, vous pouvez prendre la photo directement.",
+    "optionalFields": "Informations facultatives",
+    "matriculeHint": "Laisser vide pour une attribution automatique (SM-0001…).",
+    "noPosition": "Sans poste",
+    "teamSetsPosition": "Choisir une équipe suffit : son poste est repris.",
+    "email": "Adresse e-mail",
+    "emailHint": "Reçoit l'e-mail de décision sur ses demandes."
   },
   "teams": {
     "subtitle": "Une équipe appartient à un poste et a un seul chef.",
@@ -324,7 +341,8 @@
     "noMembers": "Aucun membre dans cette équipe.",
     "editValidated": "Modifier un planning validé",
     "editValidatedHint": "La modification est tracée et recalcule les compteurs. Indiquez le motif.",
-    "restOnLeaveHint": "cliquer pour en faire un jour de repos (le jour est alors retiré du congé)"
+    "restOnLeaveHint": "cliquer pour en faire un jour de repos (le jour est alors retiré du congé)",
+    "suggestedRest": "Le jour de repos habituel de chaque employé a été placé. Vérifiez puis enregistrez."
   },
   "requests": {
     "subtitle": "Demandes de permission et régularisations.",
@@ -497,7 +515,12 @@
     "pendingExplain": "La liste affiche l'identifiant et le mot de passe provisoire de chaque personne qui ne s'est pas encore connectée. La consultation est inscrite au journal d'audit.",
     "pendingShow": "Afficher la liste",
     "tempHint": "Valable jusqu'à sa première connexion, où il devra être changé. La consultation est inscrite au journal d'audit.",
-    "tempShow": "Voir le mot de passe"
+    "tempShow": "Voir le mot de passe",
+    "newPosition": "Nouveau poste",
+    "restorePosition": "Réactiver",
+    "restorePositionTitle": "Réactiver le poste {name} ?",
+    "deletePositionTitle": "Supprimer le poste {name} ?",
+    "deletePositionHint": "S'il est encore utilisé par des employés ou des équipes, il sera désactivé et son historique conservé."
   },
   "audit": {
     "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.",
@@ -550,7 +573,12 @@
     "overtime_record": "Heures sup. enregistrées",
     "overtime_approve": "Heures sup. validées",
     "overtime_reject": "Heures sup. refusées",
-    "overtime_cancel": "Heures sup. annulées"
+    "overtime_cancel": "Heures sup. annulées",
+    "position_create": "Poste créé",
+    "position_delete": "Poste supprimé",
+    "position_deactivate": "Poste désactivé",
+    "position_activate": "Poste réactivé",
+    "email_failed": "E-mail non envoyé"
   },
   "profile": {
     "myFile": "Ma fiche",
@@ -575,7 +603,8 @@
     "overtimeCreated": "{name} : {hours} h supplémentaires le {date}, à valider.",
     "overtimeApproved": "Heures supplémentaires du {date} ({hours} h) validées.",
     "overtimeRejected": "Heures supplémentaires du {date} ({hours} h) refusées.",
-    "overtimeCancelled": "Heures supplémentaires du {date} ({hours} h) annulées."
+    "overtimeCancelled": "Heures supplémentaires du {date} ({hours} h) annulées.",
+    "emailFailed": "E-mail de décision non envoyé pour la demande {number} ({n} échec(s))."
   },
   "success": {
     "saved": "Modifications enregistrées.",
@@ -606,7 +635,8 @@
     "noMissingAccount": "Tout le personnel actif a déjà un accès.",
     "statusSaved": "Statut mis à jour.",
     "statusSentToo": "Statut mis à jour et message envoyé.",
-    "overtimeSaved": "Heures supplémentaires enregistrées."
+    "overtimeSaved": "Heures supplémentaires enregistrées.",
+    "positionDeactivated": "Poste encore utilisé : il a été désactivé."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -679,7 +709,11 @@
     "noTempPassword": "Aucun mot de passe provisoire disponible : utilisez « Réinitialiser ».",
     "invalidHours": "Nombre d'heures invalide : de 0,5 à 12, par demi-heure.",
     "tooOld": "Cette date est trop ancienne pour une saisie.",
-    "overtimeDayCap": "Plus de 12 heures supplémentaires sur une même journée."
+    "overtimeDayCap": "Plus de 12 heures supplémentaires sur une même journée.",
+    "photoTooLarge": "La photo dépasse 2 Mo.",
+    "photoType": "La photo doit être une image JPEG, PNG ou WebP.",
+    "photoRequired": "La photo est obligatoire.",
+    "lastAdmin": "Impossible : il doit rester au moins un administrateur actif."
   },
   "messages": {
     "subtitle": "Échangez avec vos collègues, votre chef ou la direction.",
@@ -831,5 +865,58 @@
       "REJECTED": "Refusées",
       "CANCELLED": "Annulées"
     }
+  },
+  "notifications": {
+    "markUnread": "Marquer comme non lue",
+    "markRead": "Marquer comme lue",
+    "all": "Toutes",
+    "unread": "Non lues",
+    "emails": "E-mails envoyés",
+    "emailsHint": "E-mails de décision envoyés aux employés et aux chefs d'équipe.",
+    "mailNotConfigured": "Envoi des e-mails non configuré",
+    "mailNotConfiguredHint": "Les décisions sont enregistrées, mais aucun e-mail ne part tant que RESEND_API_KEY et MAIL_FROM ne sont pas définis dans Vercel.",
+    "noEmails": "Aucun e-mail envoyé pour l'instant.",
+    "recipient": "Destinataire",
+    "subject": "Objet",
+    "subtitle": "Toutes vos notifications, de la plus récente à la plus ancienne.",
+    "filter": "Filtrer par type",
+    "emailStatus": {
+      "SENT": "Envoyé",
+      "FAILED": "Échec",
+      "NOT_CONFIGURED": "Non configuré",
+      "NO_ADDRESS": "Aucune adresse"
+    },
+    "group": {
+      "requests": "Demandes",
+      "planning": "Planning et repos",
+      "overtime": "Heures supplémentaires",
+      "accounts": "Comptes et e-mails"
+    }
+  },
+  "email": {
+    "subject": {
+      "approved": "Demande {number} accordée",
+      "rejected": "Demande {number} refusée",
+      "cancelled": "Demande {number} annulée"
+    },
+    "intro": "Bonjour,",
+    "decision": {
+      "approved": "La demande {number} de {name} a été accordée par {by} le {date}.",
+      "rejected": "La demande {number} de {name} a été refusée par {by} le {date}.",
+      "cancelled": "La demande {number} de {name}, accordée, a été annulée par {by} le {date}."
+    },
+    "details": "{type} : du {from} au {to}, {days} jour(s).",
+    "reason": "Motif : {reason}",
+    "verify": "Vérifier dans Sinomart RH",
+    "footer": "Message automatique de Sinomart RH. L'application fait foi ; ne répondez pas à cet e-mail."
+  },
+  "weekday": {
+    "1": "Lundi",
+    "2": "Mardi",
+    "3": "Mercredi",
+    "4": "Jeudi",
+    "5": "Vendredi",
+    "6": "Samedi",
+    "7": "Dimanche"
   }
 }

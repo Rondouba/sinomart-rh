@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const LOCALES = ["fr", "en", "ar", "es"];
+const LOCALES = ["fr", "en", "zh", "es"];
 const flat = (o, p = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? flat(v, `${p}${k}.`) : [[`${p}${k}`, v]]));
 const msgs = Object.fromEntries(LOCALES.filter((l) => fs.existsSync(`messages/${l}.json`)).map((l) => [l, new Map(flat(JSON.parse(fs.readFileSync(`messages/${l}.json`, "utf8"))))]));
 const files = [];

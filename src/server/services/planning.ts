@@ -17,7 +17,7 @@ type Q = Tx | typeof db;
 async function teamMembers(q: Q, teamId: string, from: ISODate) {
   return q.select({
     id: schema.employees.id, firstName: schema.employees.firstName, lastName: schema.employees.lastName, matricule: schema.employees.matricule,
-    role: schema.employees.role, hireDate: schema.employees.hireDate, exitDate: schema.employees.exitDate, positionId: schema.employees.positionId,
+    role: schema.employees.role, hireDate: schema.employees.hireDate, exitDate: schema.employees.exitDate, positionId: schema.employees.positionId, restWeekday: schema.employees.restWeekday,
   }).from(schema.employees)
     .where(and(eq(schema.employees.teamId, teamId), or(ne(schema.employees.status, "LEFT"), gte(schema.employees.exitDate, from))))
     .orderBy(asc(schema.employees.role), asc(schema.employees.lastName));
@@ -106,23 +106,28 @@ export async function getPlanning(user: CurrentUser, teamId: string, y: number, 
   }
   const understaffed = team.minStaff > 0 ? days.filter((d) => !holidaysOff.has(d) && staffing[d] < team.minStaff) : [];
 
+  const today = todayNdjamena();
+  const admin = isAdmin(user.role);
+  const status = schedule?.status ?? null;
+  const canEdit = admin || ((status === null || status === "DRAFT" || status === "RETURNED") && last >= today);
   const rows = members.map((e) => {
     const r = new Set(rest.filter((x) => x.employeeId === e.id).map((x) => x.date));
+    // RG05 / RG46 — sans repos posé, le jour de repos habituel est proposé sur chaque semaine du mois (à enregistrer par le chef).
+    const suggestedRest = canEdit && r.size === 0 && e.restWeekday
+      ? days.filter((d) => weekday(d) + 1 === e.restWeekday && d >= e.hireDate && (!e.exitDate || d <= e.exitDate) && (admin || d >= today)
+        && !absences.some((a) => a.employeeId === e.id && a.date === d))
+      : [];
     const abs = absences.filter((a) => a.employeeId === e.id);
     const q = monthlyQuota(y, m, r, holidaysOff, e.hireDate, e.exitDate);
     const absent = abs.reduce((s, a) => s + Number(a.amount), 0);
     return {
-      ...e, rest: [...r], absences: abs.map((a) => ({ date: a.date, type: visibleAbsenceType(a.type, isAdmin(user.role)), amount: Number(a.amount), fromRequest: a.requestId !== null })),
+      ...e, rest: [...r], suggestedRest, absences: abs.map((a) => ({ date: a.date, type: visibleAbsenceType(a.type, isAdmin(user.role)), amount: Number(a.amount), fromRequest: a.requestId !== null })),
       quota: q.quota, restCount: q.rest, absent, balance: q.quota - absent,
       violations: violations[e.id] ?? [], restMismatch: r.size !== settings.restDaysPerMonth,
       wishes: wishes.filter((w) => w.employeeId === e.id && w.status !== "DECLINED").map((w) => ({ id: w.id, date: w.date, note: w.note, status: w.status })),
     };
   });
 
-  const today = todayNdjamena();
-  const admin = isAdmin(user.role);
-  const status = schedule?.status ?? null;
-  const canEdit = admin || ((status === null || status === "DRAFT" || status === "RETURNED") && last >= today);
   return {
     team: { id: team.t.id, name: team.t.name, positionCode: team.positionCode, positionName: team.positionName, minStaff: team.minStaff },
     y, m, days, today, holidays, schedule, rows, understaffed, staffing, canEdit,
@@ -268,7 +273,8 @@ export async function copyPreviousMonth(user: CurrentUser, teamId: string, y: nu
   for (const e of members) {
     const counts = new Map<number, number>();
     for (const r of prevRest.filter((x) => x.employeeId === e.id)) counts.set(weekday(r.date), (counts.get(weekday(r.date)) ?? 0) + 1);
-    const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    // Le jour de repos habituel de la fiche prime sur celui du mois précédent.
+    const best = e.restWeekday ? e.restWeekday - 1 : [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     // Seuls les jours encore modifiables sont repris (pas de date passée pour un chef, pas de jour d'absence).
     input[e.id] = best === undefined ? [] : monthDays(y, m).filter((d) => weekday(d) === best
       && (admin || d >= today) && !curAbs.some((a) => a.employeeId === e.id && a.date === d));

@@ -26,7 +26,7 @@ export async function ConversationList({ items, activeId }: { items: Conv[]; act
             <Link href={`/messages/${c.id}`} aria-current={c.id === activeId ? "page" : undefined}
               className={cn("flex items-start gap-3 px-4 py-3 hover:bg-surface-2", c.id === activeId && "bg-primary-soft")}>
               <span className="relative">
-                <Avatar text={initials || "?"} />
+                <Avatar text={initials || "?"} src={c.peer?.photo} />
                 {c.peer && <PresenceDot lastSeenAt={c.peer.lastSeenAt} status={c.peer.status} className="absolute -bottom-0.5 -end-0.5" />}
               </span>
               <span className="min-w-0 flex-1">

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   pgTable, uuid, text, boolean, integer, timestamp, date, numeric, jsonb,
-  primaryKey, uniqueIndex, index, bigserial, serial, customType, pgEnum,
+  primaryKey, uniqueIndex, index, bigserial, serial, customType, pgEnum, smallint,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -52,12 +52,15 @@ export const employees = pgTable("employees", {
   firstName: text("first_name").notNull(),
   altName: text("alt_name"),
   sex: text("sex"),
-  positionId: integer("position_id").notNull().references(() => positions.id),
+  positionId: integer("position_id").references(() => positions.id),
   teamId: uuid("team_id").references(() => teams.id),
   role: employeeRoleEnum("role").notNull().default("MEMBER"),
-  contractType: text("contract_type").notNull(),
+  contractType: text("contract_type"),
   hireDate: date("hire_date").notNull(),
-  phone: text("phone").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  /** Jour de repos habituel : 1 = lundi … 7 = dimanche (RG46). */
+  restWeekday: smallint("rest_weekday"),
   emergencyContact: text("emergency_contact"),
   status: employeeStatusEnum("status").notNull().default("ACTIVE"),
   exitDate: date("exit_date"),
@@ -263,6 +266,26 @@ export const restWishes = pgTable("rest_wishes", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("rest_wishes_employee_date_uq").on(t.employeeId, t.date), index("rest_wishes_date_idx").on(t.date)]);
+
+/** Photo de l'employé (RG45), servie après contrôle des droits. */
+export const employeePhotos = pgTable("employee_photos", {
+  employeeId: uuid("employee_id").primaryKey().references(() => employees.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** E-mails envoyés à la décision sur une demande (RG47 à RG49, F907). */
+export const emailLog = pgTable("email_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recipient: text("recipient").notNull(),
+  subject: text("subject").notNull(),
+  kind: text("kind").notNull(),
+  requestId: uuid("request_id").references(() => requests.id, { onDelete: "set null" }),
+  status: text("status").notNull(),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("email_log_created_idx").on(t.createdAt)]);
 
 /** Heures supplémentaires : heures travaillées au-delà de l'horaire normal, saisies par le chef et validées par un administrateur. */
 export const overtime = pgTable("overtime", {

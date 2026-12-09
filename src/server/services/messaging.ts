@@ -82,7 +82,8 @@ export async function listConversations(user: CurrentUser) {
   if (!mine.length) return [];
   const ids = mine.map((c) => c.id);
   const [members, last, unread] = await Promise.all([
-    db.select({ conversationId: cm.conversationId, userId: cm.userId, name: schema.users.displayName, lastSeenAt: schema.users.lastSeenAt, status: schema.users.presenceStatus })
+    db.select({ conversationId: cm.conversationId, userId: cm.userId, name: schema.users.displayName, lastSeenAt: schema.users.lastSeenAt, status: schema.users.presenceStatus,
+      photoOf: sql<string | null>`(select p.employee_id::text from employee_photos p where p.employee_id = ${schema.users.employeeId})` })
       .from(cm).innerJoin(schema.users, eq(schema.users.id, cm.userId)).where(inArray(cm.conversationId, ids)),
     db.selectDistinctOn([msg.conversationId], { conversationId: msg.conversationId, body: msg.body, senderId: msg.senderId, createdAt: msg.createdAt })
       .from(msg).where(inArray(msg.conversationId, ids)).orderBy(msg.conversationId, desc(msg.createdAt)),
@@ -95,7 +96,7 @@ export async function listConversations(user: CurrentUser) {
     const otherRows = members.filter((m) => m.conversationId === c.id && m.userId !== user.id);
     const others = otherRows.map((m) => m.name);
     // Présence affichée pour une conversation à deux.
-    const peer = !c.isGroup && otherRows.length === 1 ? { lastSeenAt: otherRows[0].lastSeenAt?.toISOString() ?? null, status: otherRows[0].status } : null;
+    const peer = !c.isGroup && otherRows.length === 1 ? { lastSeenAt: otherRows[0].lastSeenAt?.toISOString() ?? null, status: otherRows[0].status, photo: otherRows[0].photoOf ? `/api/employees/${otherRows[0].photoOf}/photo` : null } : null;
     const l = last.find((x) => x.conversationId === c.id);
     return {
       id: c.id, title: c.title || others.join(", ") || "—", isGroup: c.isGroup, lastMessageAt: c.lastMessageAt.toISOString(),

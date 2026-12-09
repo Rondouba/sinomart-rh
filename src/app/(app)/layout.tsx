@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/requests", label: employee ? t("nav.myRequests") : t("nav.requests"), icon: "requests" },
     { href: "/overtime", label: employee ? t("nav.myOvertime") : t("nav.overtime"), icon: "overtime" },
     { href: "/messages", label: t("nav.messages"), icon: "messages", badge: unreadMessages },
+    { href: "/notifications", label: t("nav.notifications"), icon: "notifications", badge: unread },
     ...(!employee ? [{ href: "/presence", label: t("nav.presence"), icon: "presence" } as NavItem] : []),
     ...(admin ? [
       { href: "/approvals", label: t("nav.approvals"), icon: "approvals", badge: pending } as NavItem,

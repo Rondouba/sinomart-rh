@@ -3,7 +3,7 @@ import { and, asc, between, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/server/db";
 import type { CurrentUser } from "@/server/auth/session";
-import { AppError, canAccessEmployee, getScope, isAdmin, isDG } from "@/server/auth/rbac";
+import { AppError, canAccessEmployee, getScope, isAdmin } from "@/server/auth/rbac";
 import { audit } from "./audit";
 import { notifyAdmins, notifyUsers } from "./notifications";
 import { addDays, daysInMonth, iso, todayNdjamena, type ISODate } from "./rules";
@@ -33,9 +33,9 @@ export async function createOvertime(user: CurrentUser, input: { employeeId: str
     const [{ used }] = await tx.select({ used: sql<string>`coalesce(sum(${schema.overtime.hours}), 0)` }).from(schema.overtime)
       .where(and(eq(schema.overtime.employeeId, input.employeeId), eq(schema.overtime.date, input.date), inArray(schema.overtime.status, ["PENDING", "APPROVED"])));
     if (Number(used) + input.hours > OVERTIME_MAX_PER_DAY) throw new AppError("errors.overtimeDayCap");
-    // Séparation des tâches : un responsable du personnel ne valide pas ses propres heures (le DG le peut).
+    // Séparation des tâches : aucun administrateur ne valide ses propres heures ; l'autre administrateur le fait.
     const selfEntry = user.employeeId === input.employeeId;
-    const autoApprove = admin && (!selfEntry || isDG(user.role));
+    const autoApprove = admin && !selfEntry;
     const [row] = await tx.insert(schema.overtime).values({
       employeeId: input.employeeId, date: input.date, hours: String(input.hours), reason: input.reason, requestedBy: user.id,
       ...(autoApprove ? { status: "APPROVED" as const, decidedBy: user.id, decidedAt: new Date() } : {}),
@@ -54,7 +54,7 @@ export async function decideOvertime(user: CurrentUser, id: string, approve: boo
   await db.transaction(async (tx) => {
     const [target] = await tx.select({ employeeId: schema.overtime.employeeId, requestedBy: schema.overtime.requestedBy }).from(schema.overtime).where(eq(schema.overtime.id, id));
     if (!target) throw new AppError("errors.notFound");
-    if (!isDG(user.role) && (target.requestedBy === user.id || (user.employeeId && target.employeeId === user.employeeId))) throw new AppError("errors.ownRequest");
+    if ((target.requestedBy === user.id || (user.employeeId && target.employeeId === user.employeeId))) throw new AppError("errors.ownRequest");
     const [row] = await tx.update(schema.overtime).set({ status: approve ? "APPROVED" : "REJECTED", decidedBy: user.id, decidedAt: new Date(), decisionComment: comment })
       .where(and(eq(schema.overtime.id, id), eq(schema.overtime.status, "PENDING"))).returning();
     if (!row) throw new AppError("errors.alreadyDecided");

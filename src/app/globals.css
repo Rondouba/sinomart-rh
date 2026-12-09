@@ -98,12 +98,13 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
 body { background: var(--bg); color: var(--fg); }
-[dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif; }
+/* Chinois : polices système (PingFang, YaHei, Noto), sans téléchargement de plusieurs mégaoctets. */
+:lang(zh) body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "IBM Plex Sans Variable", sans-serif; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 ::selection { background: var(--primary-soft); }
 dialog::backdrop { background: rgb(10 12 15 / 0.55); }

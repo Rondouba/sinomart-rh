@@ -12,3 +12,10 @@ export async function markNotificationsRead(id?: string) {
     : and(eq(schema.notifications.userId, user.id), isNull(schema.notifications.readAt));
   await db.update(schema.notifications).set({ readAt: new Date() }).where(where);
 }
+
+/** Remet une notification à « non lue » (page Notifications, F901). */
+export async function markNotificationUnread(id: string) {
+  const user = await getCurrentUser();
+  if (!user || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  await db.update(schema.notifications).set({ readAt: null }).where(and(eq(schema.notifications.userId, user.id), eq(schema.notifications.id, id)));
+}

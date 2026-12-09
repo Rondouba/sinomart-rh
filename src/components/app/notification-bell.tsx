@@ -55,7 +55,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
       {open && (
         <div className="absolute end-0 top-11 z-50 w-[min(92vw,380px)] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_12px_32px_rgb(0_0_0/0.16)]">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="text-sm font-semibold">{t("common.notifications")}</p>
+            <a href="/notifications" className="text-sm font-semibold hover:text-primary">{t("common.notifications")}</a>
             {unread > 0 && (
               <button type="button" onClick={async () => { await markNotificationsRead(); await load(); }}
                 className="-my-2 inline-flex items-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-primary hover:underline">
