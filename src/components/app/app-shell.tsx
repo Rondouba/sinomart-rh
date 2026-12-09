@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Activity,
+  Clock,
   MessagesSquare,
   LayoutDashboard, Users, Network, CalendarDays, FileText, CheckSquare, BarChart3, Settings, ScrollText, Menu, X, LogOut, UserRound,
 } from "lucide-react";
@@ -16,7 +17,7 @@ import { StatusMenu } from "./status-menu";
 import { NotificationBell } from "./notification-bell";
 import { logout } from "@/server/controllers/auth";
 
-const ICONS = { presence: Activity, messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
+const ICONS = { overtime: Clock, presence: Activity, messages: MessagesSquare, dashboard: LayoutDashboard, employees: Users, teams: Network, planning: CalendarDays, requests: FileText, approvals: CheckSquare, reports: BarChart3, settings: Settings, audit: ScrollText };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
 export function AppShell({ nav, user, unread, children, status }: {

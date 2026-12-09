@@ -76,7 +76,9 @@
     "mySpace": "Mi espacio",
     "myRequests": "Mis solicitudes",
     "messages": "Mensajería",
-    "presence": "Presencia"
+    "presence": "Presencia",
+    "overtime": "Horas extra",
+    "myOvertime": "Mis horas extra"
   },
   "roles": {
     "CHEF_EQUIPE": "Jefe de equipo",
@@ -406,7 +408,9 @@
     "subtitle": "Estado mensual por puesto y por equipo, destinado a nóminas.",
     "pdf": "Imprimir / PDF",
     "holidays": "Festivos",
-    "worked": "Trabajados"
+    "worked": "Trabajados",
+    "overtimeHours": "Horas extra validadas",
+    "overtimeShort": "H. extra"
   },
   "settings": {
     "subtitle": "Cuentas, calendario y reglas de la aplicación.",
@@ -541,7 +545,12 @@
     "settings_update": "Reglas modificadas",
     "demo_purge": "Datos ficticios eliminados",
     "attachment_view": "Justificante consultado",
-    "report_export": "Resumen exportado"
+    "report_export": "Resumen exportado",
+    "overtime_create": "Horas extra enviadas",
+    "overtime_record": "Horas extra registradas",
+    "overtime_approve": "Horas extra validadas",
+    "overtime_reject": "Horas extra rechazadas",
+    "overtime_cancel": "Horas extra anuladas"
   },
   "profile": {
     "myFile": "Mi expediente",
@@ -562,7 +571,11 @@
     "employeeUnavailable": "{name} no está disponible del {from} al {to}",
     "restWishCreated": "{name} desea un descanso el {date}.",
     "restWishDeclined": "Su deseo de descanso del {date} no fue concedido.",
-    "teamRequestCreated": "Nueva solicitud {number} para {name}."
+    "teamRequestCreated": "Nueva solicitud {number} para {name}.",
+    "overtimeCreated": "{name}: {hours} h extra el {date}, por validar.",
+    "overtimeApproved": "Horas extra del {date} ({hours} h) validadas.",
+    "overtimeRejected": "Horas extra del {date} ({hours} h) rechazadas.",
+    "overtimeCancelled": "Horas extra del {date} ({hours} h) anuladas."
   },
   "success": {
     "saved": "Cambios guardados.",
@@ -592,7 +605,8 @@
     "accountsCreated": "Cuentas creadas: entregue a cada uno sus credenciales.",
     "noMissingAccount": "Todo el personal activo ya tiene acceso.",
     "statusSaved": "Estado actualizado.",
-    "statusSentToo": "Estado actualizado y mensaje enviado."
+    "statusSentToo": "Estado actualizado y mensaje enviado.",
+    "overtimeSaved": "Horas extra registradas."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -662,7 +676,10 @@
     "messageTooLong": "Mensaje demasiado largo (2.000 caracteres como máximo).",
     "fileTypeMessage": "Formato no admitido: PDF, imagen (JPG, PNG, WebP), Word, Excel o PowerPoint.",
     "tooManyFiles": "3 archivos como máximo por mensaje.",
-    "noTempPassword": "No hay contraseña provisional disponible: use «Restablecer»."
+    "noTempPassword": "No hay contraseña provisional disponible: use «Restablecer».",
+    "invalidHours": "Número de horas no válido: de 0,5 a 12, por medias horas.",
+    "tooOld": "Esta fecha es demasiado antigua.",
+    "overtimeDayCap": "Más de 12 horas extra en un mismo día."
   },
   "messages": {
     "subtitle": "Converse con sus colegas, su jefe o la dirección.",
@@ -785,5 +802,34 @@
     "print": "Imprimir o guardar en PDF",
     "pwNotice": "Documento confidencial: contiene las contraseñas provisionales. Cada persona debe cambiar la suya en el primer inicio de sesión. Esta consulta queda registrada en el registro de auditoría.",
     "footer": "Inicie sesión con el usuario indicado (matrícula o correo). La contraseña provisional se sustituye por una personal en el primer inicio de sesión."
+  },
+  "overtime": {
+    "myTitle": "Mis horas extra",
+    "subtitle": "Horas trabajadas más allá del horario normal, registradas por el jefe de equipo y validadas por la dirección.",
+    "new": "Registrar horas extra",
+    "newHint": "Horas ya trabajadas, en los últimos {days} días. Se envían a la dirección para su validación.",
+    "newHintAdmin": "Las horas que usted registra quedan validadas de inmediato.",
+    "chooseEmployee": "Elegir un empleado",
+    "date": "Fecha",
+    "hours": "Horas",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Ej. inventario, entrega tardía",
+    "submit": "Registrar",
+    "approvedTotal": "Horas validadas este mes",
+    "pendingTotal": "Horas pendientes de validación",
+    "empty": "Sin horas extra",
+    "emptyHint": "Las horas registradas este mes aparecerán aquí.",
+    "approveTitle": "Validar estas horas extra",
+    "approveHint": "{name}: {hours} h el {date}.",
+    "rejectTitle": "Rechazar estas horas extra",
+    "cancelTitle": "Anular este registro",
+    "byEmployee": "Total validado por empleado",
+    "approvedHours": "Horas validadas",
+    "status": {
+      "PENDING": "Pendientes",
+      "APPROVED": "Validadas",
+      "REJECTED": "Rechazadas",
+      "CANCELLED": "Anuladas"
+    }
   }
 }

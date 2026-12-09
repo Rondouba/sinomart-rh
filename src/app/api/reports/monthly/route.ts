@@ -16,9 +16,9 @@ export async function GET(req: Request) {
   const t = await getTranslations();
   const r = await monthlyReport(y, mo);
   const header = [t("employees.matricule"), t("employees.lastName"), t("employees.firstName"), t("common.position"), t("common.team"),
-    t("counters.rest"), t("reports.holidays"), t("counters.quota"), ...r.types.map((ty) => t(`absenceType.${ty}`)), t("reports.worked")];
+    t("counters.rest"), t("reports.holidays"), t("counters.quota"), ...r.types.map((ty) => t(`absenceType.${ty}`)), t("reports.worked"), t("reports.overtimeHours")];
   const rows = r.rows.map((x) => [x.matricule, x.lastName, x.firstName, t.has(`positions.${x.positionCode}`) ? t(`positions.${x.positionCode}`) : x.positionName, x.teamName ?? "",
-    x.rest, x.holidays, x.quota, ...r.types.map((ty) => x.byType[ty]), x.worked]);
+    x.rest, x.holidays, x.quota, ...r.types.map((ty) => x.byType[ty]), x.worked, x.overtime]);
   const buf = buildXlsx({
     sheetName: `${String(mo).padStart(2, "0")}-${y}`,
     rows: [header, ...rows],

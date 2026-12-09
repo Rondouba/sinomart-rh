@@ -264,6 +264,21 @@ export const restWishes = pgTable("rest_wishes", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("rest_wishes_employee_date_uq").on(t.employeeId, t.date), index("rest_wishes_date_idx").on(t.date)]);
 
+/** Heures supplémentaires : heures travaillées au-delà de l'horaire normal, saisies par le chef et validées par un administrateur. */
+export const overtime = pgTable("overtime", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  hours: numeric("hours", { precision: 4, scale: 2 }).notNull(),
+  reason: text("reason").notNull(),
+  status: requestStatusEnum("status").notNull().default("PENDING"),
+  requestedBy: uuid("requested_by").notNull().references(() => users.id),
+  decidedBy: uuid("decided_by").references(() => users.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionComment: text("decision_comment"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("overtime_employee_date_idx").on(t.employeeId, t.date), index("overtime_date_idx").on(t.date), index("overtime_status_idx").on(t.status)]);
+
 /** Messagerie interne : une conversation à deux ou plus. */
 export const conversations = pgTable("conversations", {
   id: uuid("id").primaryKey().defaultRandom(),

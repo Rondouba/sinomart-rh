@@ -76,7 +76,9 @@
     "mySpace": "My space",
     "myRequests": "My requests",
     "messages": "Messages",
-    "presence": "Presence"
+    "presence": "Presence",
+    "overtime": "Overtime",
+    "myOvertime": "My overtime"
   },
   "roles": {
     "CHEF_EQUIPE": "Team leader",
@@ -406,7 +408,9 @@
     "subtitle": "Monthly statement by position and team, for payroll.",
     "pdf": "Print / PDF",
     "holidays": "Holidays",
-    "worked": "Worked"
+    "worked": "Worked",
+    "overtimeHours": "Approved overtime hours",
+    "overtimeShort": "OT"
   },
   "settings": {
     "subtitle": "Accounts, calendar and application rules.",
@@ -541,7 +545,12 @@
     "settings_update": "Rules updated",
     "demo_purge": "Sample data deleted",
     "attachment_view": "Document viewed",
-    "report_export": "Summary exported"
+    "report_export": "Summary exported",
+    "overtime_create": "Overtime submitted",
+    "overtime_record": "Overtime recorded",
+    "overtime_approve": "Overtime approved",
+    "overtime_reject": "Overtime rejected",
+    "overtime_cancel": "Overtime cancelled"
   },
   "profile": {
     "myFile": "My file",
@@ -562,7 +571,11 @@
     "employeeUnavailable": "{name} is unavailable from {from} to {to}",
     "restWishCreated": "{name} would like a rest day on {date}.",
     "restWishDeclined": "Your rest-day wish for {date} was not granted.",
-    "teamRequestCreated": "New request {number} for {name}."
+    "teamRequestCreated": "New request {number} for {name}.",
+    "overtimeCreated": "{name}: {hours} h overtime on {date}, to approve.",
+    "overtimeApproved": "Overtime on {date} ({hours} h) approved.",
+    "overtimeRejected": "Overtime on {date} ({hours} h) rejected.",
+    "overtimeCancelled": "Overtime on {date} ({hours} h) cancelled."
   },
   "success": {
     "saved": "Changes saved.",
@@ -592,7 +605,8 @@
     "accountsCreated": "Accounts created: hand everyone their credentials.",
     "noMissingAccount": "All active staff already have access.",
     "statusSaved": "Status updated.",
-    "statusSentToo": "Status updated and message sent."
+    "statusSentToo": "Status updated and message sent.",
+    "overtimeSaved": "Overtime saved."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -662,7 +676,10 @@
     "messageTooLong": "Message too long (2,000 characters maximum).",
     "fileTypeMessage": "Unsupported format: PDF, image (JPG, PNG, WebP), Word, Excel or PowerPoint.",
     "tooManyFiles": "3 files at most per message.",
-    "noTempPassword": "No temporary password available: use “Reset”."
+    "noTempPassword": "No temporary password available: use “Reset”.",
+    "invalidHours": "Invalid number of hours: 0.5 to 12, in half hours.",
+    "tooOld": "This date is too far in the past.",
+    "overtimeDayCap": "More than 12 overtime hours on a single day."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",
@@ -785,5 +802,34 @@
     "print": "Print or save as PDF",
     "pwNotice": "Confidential document: it contains temporary passwords. Each person must change theirs at first sign-in. This view is recorded in the audit log.",
     "footer": "Sign in with the login shown (staff number or e-mail address). The temporary password is replaced by a personal one at first sign-in."
+  },
+  "overtime": {
+    "myTitle": "My overtime",
+    "subtitle": "Hours worked beyond normal hours, entered by the team leader and approved by management.",
+    "new": "Record overtime",
+    "newHint": "Hours already worked, within the last {days} days. They are sent to management for approval.",
+    "newHintAdmin": "Hours you record are approved immediately.",
+    "chooseEmployee": "Choose an employee",
+    "date": "Date",
+    "hours": "Hours",
+    "reason": "Reason",
+    "reasonPlaceholder": "E.g. stocktaking, late delivery",
+    "submit": "Save",
+    "approvedTotal": "Approved hours this month",
+    "pendingTotal": "Hours awaiting approval",
+    "empty": "No overtime",
+    "emptyHint": "Hours recorded for this month will appear here.",
+    "approveTitle": "Approve this overtime",
+    "approveHint": "{name}: {hours} h on {date}.",
+    "rejectTitle": "Reject this overtime",
+    "cancelTitle": "Cancel this entry",
+    "byEmployee": "Approved total per employee",
+    "approvedHours": "Approved hours",
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

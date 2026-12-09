@@ -11,12 +11,12 @@
   --fg: #101828;
   --muted: #596274;
   --brand-navy: #002454;
-  --primary: #006cdc;
-  --primary-hover: #0059b8;
-  --primary-soft: #e7f0fc;
-  --primary-soft-fg: #0059b8;
-  --primary-solid: #006cdc;
-  --primary-solid-hover: #0059b8;
+  --primary: #255da3;
+  --primary-hover: #1d4b85;
+  --primary-soft: #e8eff8;
+  --primary-soft-fg: #1d4b85;
+  --primary-solid: #255da3;
+  --primary-solid-hover: #1d4b85;
   --primary-fg: #ffffff;
   --input-border: #868f9d;
   --nav: #ffffff;
@@ -31,7 +31,7 @@
   --danger-soft: #fcecec;
   --info: #0b6a8a;
   --info-soft: #e4f2f7;
-  --ring: #006cdc4d;
+  --ring: #255da34d;
   --skeleton: #e4e7ec;
   color-scheme: light;
 }

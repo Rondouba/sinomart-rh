@@ -50,18 +50,19 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <thead><tr>
             <Th>{t("common.employee")}</Th><Th className="text-center">{t("counters.rest")}</Th><Th className="text-center">{t("reports.holidays")}</Th><Th className="text-center">{t("counters.quota")}</Th>
             {r.types.map((ty) => <Th key={ty} className="text-center">{t(`absenceTypeShort.${ty}`)}</Th>)}
-            <Th className="text-center">{t("reports.worked")}</Th>
+            <Th className="text-center">{t("reports.worked")}</Th><Th className="text-center">{t("reports.overtimeShort")}</Th>
           </tr></thead>
           <tbody>
             {[...groups.entries()].map(([g, rows]) => (
               <Fragment key={g}>
-                <tr><td colSpan={5 + r.types.length} className="bg-surface-2 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted">{g}</td></tr>
+                <tr><td colSpan={6 + r.types.length} className="bg-surface-2 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted">{g}</td></tr>
                 {rows.map((x) => (
                   <Tr key={x.id}>
                     <Td><span className="font-medium">{x.lastName} {x.firstName}</span> <span className="text-xs text-muted tabular">{x.matricule}</span></Td>
                     <Td className="text-center tabular">{x.rest}</Td><Td className="text-center tabular">{x.holidays}</Td><Td className="text-center tabular">{x.quota}</Td>
                     {r.types.map((ty) => <Td key={ty} className={`text-center tabular ${x.byType[ty] ? "font-semibold" : "text-muted"}`}>{fmtNum(x.byType[ty])}</Td>)}
                     <Td className="text-center font-semibold tabular">{fmtNum(x.worked)}</Td>
+                    <Td className={`text-center tabular ${x.overtime ? "font-semibold" : "text-muted"}`}>{fmtNum(x.overtime)}</Td>
                   </Tr>
                 ))}
                 <tr className="text-xs font-semibold">
@@ -70,6 +71,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <td className="border-b border-border text-center tabular">{sum(rows, (x) => x.quota)}</td>
                   {r.types.map((ty) => <td key={ty} className="border-b border-border text-center tabular">{sum(rows, (x) => x.byType[ty])}</td>)}
                   <td className="border-b border-border text-center tabular">{sum(rows, (x) => x.worked)}</td>
+                  <td className="border-b border-border text-center tabular">{sum(rows, (x) => x.overtime)}</td>
                 </tr>
               </Fragment>
             ))}
