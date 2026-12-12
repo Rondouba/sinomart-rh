@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Eraser } from "lucide-react";
 import { isAdmin, requireManagerPage } from "@/server/auth/rbac";
 import { getPlanning, teamsForPlanning } from "@/server/services/planning";
 import { shiftMonth, todayNdjamena } from "@/server/services/rules";
@@ -8,6 +8,8 @@ import { Empty, PageHeader } from "@/components/ui/misc";
 import { PlanningGrid } from "./planning-grid";
 import { PlanningNav } from "./planning-nav";
 import { positionLabel } from "@/components/app/labels";
+import { ActionDialog } from "@/components/ui/action-dialog";
+import { resetPlanningAction } from "@/server/controllers/planning";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("nav"))("planning") };
@@ -32,7 +34,12 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
   const monthParam = (yy: number, mo: number) => `${yy}-${String(mo).padStart(2, "0")}`;
   return (
     <>
-      <PageHeader title={t("nav.planning")} description={t("planning.subtitle")} />
+      <PageHeader title={t("nav.planning")} description={t("planning.subtitle")}
+        actions={isAdmin(user.role) && `${y}-${String(m).padStart(2, "0")}` >= today.slice(0, 7)
+          ? <ActionDialog label={t("planning.reset")} title={t("planning.resetTitle", { month: `${t(`months.m${m}`)} ${y}` })}
+              description={t("planning.resetHint")} action={resetPlanningAction} hidden={{ year: String(y), month: String(m) }}
+              confirmLabel={t("planning.resetConfirm")} confirmVariant="danger" variant="ghost" icon={<Eraser className="h-4 w-4" />} />
+          : undefined} />
       <PlanningNav teams={teams.map((x) => ({ id: x.id, label: `${x.name} · ${pos(x.positionCode, x.positionName)}` }))} teamId={teamId}
         monthLabel={`${t(`months.m${m}`)} ${y}`} prevHref={`/planning?team=${teamId}&month=${monthParam(prev.y, prev.m)}`}
         nextHref={`/planning?team=${teamId}&month=${monthParam(next.y, next.m)}`} month={monthParam(y, m)} />

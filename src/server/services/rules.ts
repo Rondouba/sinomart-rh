@@ -123,3 +123,18 @@ const DISCIPLINARY_ABSENCES = new Set(["SUSPENSION", "UNJUSTIFIED"]);
 export function visibleAbsenceType(type: string, admin: boolean): string {
   return admin || !DISCIPLINARY_ABSENCES.has(type) ? type : "UNAVAILABLE";
 }
+
+/** Nombre de mois, à partir du mois en cours, sur lesquels le repos hebdomadaire de la fiche est posé. */
+export const REST_HORIZON_MONTHS = 24;
+
+/** Dernier jour du mois situé `months` mois après celui de `today`. */
+export function horizonEnd(today: ISODate, months = REST_HORIZON_MONTHS): ISODate {
+  const s = shiftMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)), months - 1);
+  return iso(s.y, s.m, daysInMonth(s.y, s.m));
+}
+
+/** Jours de [from, to] tombant sur `restWeekday` (1 = lundi … 7 = dimanche), hors jours bloqués. */
+export function weeklyRestDates(restWeekday: number, from: ISODate, to: ISODate, blocked: Set<ISODate> = new Set()): ISODate[] {
+  if (from > to) return [];
+  return eachDay(from, to).filter((d) => weekday(d) + 1 === restWeekday && !blocked.has(d));
+}

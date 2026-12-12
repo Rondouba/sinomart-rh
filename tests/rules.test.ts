@@ -94,3 +94,13 @@ test("motif disciplinaire masqué pour le chef d'équipe", () => {
   assert.equal(visibleAbsenceType("ANNUAL_LEAVE", false), "ANNUAL_LEAVE");
   assert.equal(visibleAbsenceType("SUSPENSION", true), "SUSPENSION");
 });
+
+test("repos de la fiche : un jour par semaine sur le jour choisi, hors jours bloqués", async () => {
+  const { weeklyRestDates, horizonEnd } = await import("../src/server/services/rules.ts");
+  // Décembre 2026 : les dimanches (7) sont les 6, 13, 20 et 27.
+  assert.deepEqual(weeklyRestDates(7, "2026-12-01", "2026-12-31"), ["2026-12-06", "2026-12-13", "2026-12-20", "2026-12-27"]);
+  assert.deepEqual(weeklyRestDates(7, "2026-12-01", "2026-12-31", new Set(["2026-12-13"])), ["2026-12-06", "2026-12-20", "2026-12-27"]);
+  assert.deepEqual(weeklyRestDates(1, "2026-12-08", "2026-12-07"), []);
+  assert.equal(horizonEnd("2026-12-12", 1), "2026-12-31");
+  assert.equal(horizonEnd("2026-12-12", 24), "2028-11-30");
+});

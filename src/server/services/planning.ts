@@ -112,16 +112,11 @@ export async function getPlanning(user: CurrentUser, teamId: string, y: number, 
   const canEdit = admin || ((status === null || status === "DRAFT" || status === "RETURNED") && last >= today);
   const rows = members.map((e) => {
     const r = new Set(rest.filter((x) => x.employeeId === e.id).map((x) => x.date));
-    // RG05 / RG46 — sans repos posé, le jour de repos habituel est proposé sur chaque semaine du mois (à enregistrer par le chef).
-    const suggestedRest = canEdit && r.size === 0 && e.restWeekday
-      ? days.filter((d) => weekday(d) + 1 === e.restWeekday && d >= e.hireDate && (!e.exitDate || d <= e.exitDate) && (admin || d >= today)
-        && !absences.some((a) => a.employeeId === e.id && a.date === d))
-      : [];
     const abs = absences.filter((a) => a.employeeId === e.id);
     const q = monthlyQuota(y, m, r, holidaysOff, e.hireDate, e.exitDate);
     const absent = abs.reduce((s, a) => s + Number(a.amount), 0);
     return {
-      ...e, rest: [...r], suggestedRest, absences: abs.map((a) => ({ date: a.date, type: visibleAbsenceType(a.type, isAdmin(user.role)), amount: Number(a.amount), fromRequest: a.requestId !== null })),
+      ...e, rest: [...r], absences: abs.map((a) => ({ date: a.date, type: visibleAbsenceType(a.type, isAdmin(user.role)), amount: Number(a.amount), fromRequest: a.requestId !== null })),
       quota: q.quota, restCount: q.rest, absent, balance: q.quota - absent,
       violations: violations[e.id] ?? [], restMismatch: r.size !== settings.restDaysPerMonth,
       wishes: wishes.filter((w) => w.employeeId === e.id && w.status !== "DECLINED").map((w) => ({ id: w.id, date: w.date, note: w.note, status: w.status })),

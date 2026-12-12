@@ -297,7 +297,16 @@
     "noPosition": "No position",
     "teamSetsPosition": "Choosing a team is enough: its position is used.",
     "email": "E-mail address",
-    "emailHint": "Receives the decision e-mail for their requests."
+    "emailHint": "Receives the decision e-mail for their requests.",
+    "accessTitle": "App access",
+    "accessHint": "Give this person their login and temporary password (“Show password” button). They will choose their own password at first sign-in.",
+    "loginId": "Login",
+    "loginAlt": "or {email}",
+    "password": "Password",
+    "passwordTemp": "Temporary, to be changed at first sign-in",
+    "passwordPersonal": "Personal (already set by the person)",
+    "accountLocked": "Locked after several failed attempts until {time}. “Reset” unlocks it.",
+    "accessRole": "Role in the app"
   },
   "teams": {
     "subtitle": "A team belongs to one position and has a single leader.",
@@ -342,7 +351,10 @@
     "editValidated": "Edit an approved schedule",
     "editValidatedHint": "The change is logged and recalculates the counters. Please state the reason.",
     "restOnLeaveHint": "click to make it a rest day (the day is then removed from the leave)",
-    "suggestedRest": "Each employee's usual rest day has been placed. Check it, then save."
+    "reset": "Clear schedule",
+    "resetTitle": "Clear the schedule from {month}",
+    "resetHint": "All rest days of every team are removed from this month on, and schedules go back to draft. Only the rest day set on each record is then placed again. Past months are not changed.",
+    "resetConfirm": "Clear"
   },
   "requests": {
     "subtitle": "Leave requests and regularisations.",
@@ -636,7 +648,9 @@
     "statusSaved": "Status updated.",
     "statusSentToo": "Status updated and message sent.",
     "overtimeSaved": "Overtime saved.",
-    "positionDeactivated": "Position still in use: it has been deactivated."
+    "positionDeactivated": "Position still in use: it has been deactivated.",
+    "employeeCreatedAccess": "Record created. The login and temporary password are in the “App access” panel.",
+    "planningReset": "Schedule cleared; each record's rest day has been placed again."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",

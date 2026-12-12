@@ -297,7 +297,16 @@
     "noPosition": "Sin puesto",
     "teamSetsPosition": "Basta con elegir un equipo: se toma su puesto.",
     "email": "Correo electrónico",
-    "emailHint": "Recibe el correo de decisión sobre sus solicitudes."
+    "emailHint": "Recibe el correo de decisión sobre sus solicitudes.",
+    "accessTitle": "Acceso a la aplicación",
+    "accessHint": "Entregue a la persona su identificador y su contraseña provisional (botón «Ver la contraseña»). Elegirá su propia contraseña en el primer inicio de sesión.",
+    "loginId": "Identificador",
+    "loginAlt": "o {email}",
+    "password": "Contraseña",
+    "passwordTemp": "Provisional, a cambiar en el primer inicio de sesión",
+    "passwordPersonal": "Personal (ya elegida por la persona)",
+    "accountLocked": "Bloqueada tras varios errores hasta {time}. «Restablecer» la desbloquea.",
+    "accessRole": "Rol en la aplicación"
   },
   "teams": {
     "subtitle": "Un equipo pertenece a un puesto y tiene un solo jefe.",
@@ -342,7 +351,10 @@
     "editValidated": "Modificar una planificación validada",
     "editValidatedHint": "La modificación queda registrada y recalcula los contadores. Indique el motivo.",
     "restOnLeaveHint": "haga clic para convertirlo en día de descanso (el día se retira del permiso)",
-    "suggestedRest": "Se ha colocado el día de descanso habitual de cada empleado. Revíselo y guarde."
+    "reset": "Vaciar planificación",
+    "resetTitle": "Vaciar la planificación desde {month}",
+    "resetHint": "Se eliminan todos los descansos de todos los equipos a partir de este mes y las planificaciones vuelven a borrador. Después solo se vuelve a colocar el día de descanso de cada ficha. Los meses pasados no cambian.",
+    "resetConfirm": "Vaciar"
   },
   "requests": {
     "subtitle": "Solicitudes de permiso y regularizaciones.",
@@ -636,7 +648,9 @@
     "statusSaved": "Estado actualizado.",
     "statusSentToo": "Estado actualizado y mensaje enviado.",
     "overtimeSaved": "Horas extra registradas.",
-    "positionDeactivated": "Puesto aún en uso: se ha desactivado."
+    "positionDeactivated": "Puesto aún en uso: se ha desactivado.",
+    "employeeCreatedAccess": "Ficha creada. El identificador y la contraseña provisional están en el recuadro «Acceso a la aplicación».",
+    "planningReset": "Planificación vaciada; se han vuelto a colocar los días de descanso de las fichas."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",

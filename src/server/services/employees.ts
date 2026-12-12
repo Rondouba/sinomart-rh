@@ -7,6 +7,7 @@ import type { EmployeeInput } from "@/server/validation";
 import { audit } from "./audit";
 import { todayNdjamena } from "./rules";
 import { hasPhoto, savePhoto } from "./employee-photos";
+import { applyWeeklyRest } from "./weekly-rest";
 
 export type EmployeeFilters = { q?: string; positionId?: number; teamId?: string; status?: string };
 
@@ -111,6 +112,8 @@ export async function createEmployee(user: CurrentUser, input: EmployeeInput, ph
     if (photo) await savePhoto(tx, row.id, photo);
     await syncLeadership(tx, row.id, input.teamId, input.role, null);
     await recordAssignment(tx, row.id, input.teamId, input.role);
+    // Le jour de repos de la fiche est posé dans le planning dès l'enregistrement.
+    if (row.restWeekday) await applyWeeklyRest(tx, user, row, null);
     await audit(tx, user, { action: "employee.create", entity: "employee", entityId: row.id, employeeId: row.id, after: row });
     return row;
   });
@@ -132,6 +135,7 @@ export async function updateEmployee(user: CurrentUser, id: string, input: Emplo
       await syncLeadership(tx, id, input.teamId, input.role, before.teamId);
       await recordAssignment(tx, id, input.teamId, input.role);
     }
+    if (before.restWeekday !== after.restWeekday) await applyWeeklyRest(tx, user, after, before.restWeekday);
     await audit(tx, user, { action: "employee.update", entity: "employee", entityId: id, employeeId: id, before, after });
     return after;
   });
@@ -177,6 +181,7 @@ export async function reactivateEmployee(user: CurrentUser, id: string) {
     await tx.update(schema.employees).set({ status: "ACTIVE", exitDate: null, exitReason: null, teamId: null, role: "MEMBER", updatedAt: new Date() })
       .where(eq(schema.employees.id, id));
     await recordAssignment(tx, id, null, "MEMBER");
+    if (before.restWeekday) await applyWeeklyRest(tx, user, { ...before, exitDate: null }, null);
     await audit(tx, user, { action: "employee.reactivate", entity: "employee", entityId: id, employeeId: id, before });
   });
 }

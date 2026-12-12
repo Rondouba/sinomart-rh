@@ -297,7 +297,16 @@
     "noPosition": "Sans poste",
     "teamSetsPosition": "Choisir une équipe suffit : son poste est repris.",
     "email": "Adresse e-mail",
-    "emailHint": "Reçoit l'e-mail de décision sur ses demandes."
+    "emailHint": "Reçoit l'e-mail de décision sur ses demandes.",
+    "accessTitle": "Accès à l'application",
+    "accessHint": "Remettez à la personne son identifiant et son mot de passe provisoire (bouton « Voir le mot de passe»). Elle choisira son propre mot de passe à la première connexion.",
+    "loginId": "Identifiant",
+    "loginAlt": "ou {email}",
+    "password": "Mot de passe",
+    "passwordTemp": "Provisoire, à changer à la première connexion",
+    "passwordPersonal": "Personnel (déjà choisi par la personne)",
+    "accountLocked": "Compte bloqué après plusieurs erreurs, jusqu'à {time}. « Réinitialiser » le débloque.",
+    "accessRole": "Rôle dans l'application"
   },
   "teams": {
     "subtitle": "Une équipe appartient à un poste et a un seul chef.",
@@ -342,7 +351,10 @@
     "editValidated": "Modifier un planning validé",
     "editValidatedHint": "La modification est tracée et recalcule les compteurs. Indiquez le motif.",
     "restOnLeaveHint": "cliquer pour en faire un jour de repos (le jour est alors retiré du congé)",
-    "suggestedRest": "Le jour de repos habituel de chaque employé a été placé. Vérifiez puis enregistrez."
+    "reset": "Vider le planning",
+    "resetTitle": "Vider le planning à partir de {month}",
+    "resetHint": "Tous les repos de toutes les équipes sont supprimés à partir de ce mois, et les plannings repassent en brouillon. Seul le jour de repos indiqué sur chaque fiche est ensuite reposé. Les mois passés ne changent pas.",
+    "resetConfirm": "Vider"
   },
   "requests": {
     "subtitle": "Demandes de permission et régularisations.",
@@ -636,7 +648,9 @@
     "statusSaved": "Statut mis à jour.",
     "statusSentToo": "Statut mis à jour et message envoyé.",
     "overtimeSaved": "Heures supplémentaires enregistrées.",
-    "positionDeactivated": "Poste encore utilisé : il a été désactivé."
+    "positionDeactivated": "Poste encore utilisé : il a été désactivé.",
+    "employeeCreatedAccess": "Fiche créée. L'identifiant et le mot de passe provisoire sont dans l'encart « Accès à l'application ».",
+    "planningReset": "Planning remis à blanc ; les jours de repos des fiches ont été reposés."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ADMINS, actor, MANAGERS } from "@/server/auth/rbac";
 import { isoDate, uuid } from "@/server/validation";
 import { copyPreviousMonth, decideSchedule, saveRestDays, submitSchedule } from "@/server/services/planning";
+import { resetPlanning } from "@/server/services/weekly-rest";
 import { run, optStr, str } from "./run";
 import type { ActionResult } from "./result";
 
@@ -53,5 +54,16 @@ export async function copyPrevious(_: ActionResult | null, fd: FormData): Promis
     const r = ref(fd);
     await copyPreviousMonth(user, r.teamId, r.year, r.month);
     return { ok: true, message: "success.copied" };
+  });
+}
+
+/** Remet le planning à blanc à partir du mois indiqué, puis repose le jour de repos de chaque fiche. */
+export async function resetPlanningAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({ year: z.coerce.number().int().min(2020).max(2100), month: z.coerce.number().int().min(1).max(12) })
+      .parse({ year: fd.get("year"), month: fd.get("month") });
+    await resetPlanning(user, v.year, v.month);
+    return { ok: true, message: "success.planningReset" };
   });
 }

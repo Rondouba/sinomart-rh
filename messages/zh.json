@@ -297,7 +297,16 @@
     "noPosition": "无岗位",
     "teamSetsPosition": "选择班组即可，岗位随班组确定。",
     "email": "电子邮箱",
-    "emailHint": "用于接收其申请的审批结果邮件。"
+    "emailHint": "用于接收其申请的审批结果邮件。",
+    "accessTitle": "应用登录信息",
+    "accessHint": "请将登录名和临时密码（点击“显示密码”）交给本人。首次登录时本人需设置自己的密码。",
+    "loginId": "登录名",
+    "loginAlt": "或 {email}",
+    "password": "密码",
+    "passwordTemp": "临时密码，首次登录时须修改",
+    "passwordPersonal": "个人密码（本人已设置）",
+    "accountLocked": "多次输错后已锁定至 {time}。“重置”可解锁。",
+    "accessRole": "应用中的角色"
   },
   "teams": {
     "subtitle": "每个班组属于一个岗位，只有一名班组长。",
@@ -342,7 +351,10 @@
     "editValidated": "修改已批准的排班",
     "editValidatedHint": "修改会被记录并重新计算计数，请说明原因。",
     "restOnLeaveHint": "点击改为休息日（该日将从假期中扣除）",
-    "suggestedRest": "已为每名员工填入其固定休息日，请检查后保存。"
+    "reset": "清空排班",
+    "resetTitle": "从 {month} 起清空排班",
+    "resetHint": "自本月起删除所有班组的休息日，排班恢复为草稿，然后只按各档案的休息日重新安排。以往月份不受影响。",
+    "resetConfirm": "清空"
   },
   "requests": {
     "subtitle": "请假申请与补办申请。",
@@ -636,7 +648,9 @@
     "statusSaved": "状态已更新。",
     "statusSentToo": "状态已更新，消息已发送。",
     "overtimeSaved": "加班已登记。",
-    "positionDeactivated": "该岗位仍在使用，已改为停用。"
+    "positionDeactivated": "该岗位仍在使用，已改为停用。",
+    "employeeCreatedAccess": "档案已创建。登录名和临时密码见“应用登录信息”一栏。",
+    "planningReset": "排班已清空，已按档案重新安排休息日。"
   },
   "errors": {
     "unexpected": "发生意外错误，请重试。",

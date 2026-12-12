@@ -24,7 +24,7 @@ export async function saveEmployee(_: ActionResult | null, fd: FormData): Promis
     const row = await createEmployee(user, input, photo);
     // Un accès est ouvert d'office (identifiant : matricule) ; le mot de passe provisoire se lit dans Paramètres › Comptes.
     await createMissingAccounts(user, [row.id]);
-    return { ok: true, message: "success.created", redirect: `/employees/${row.id}` };
+    return { ok: true, message: "success.employeeCreatedAccess", redirect: `/employees/${row.id}` };
   });
 }
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalendarCheck, FilePlus2, MessagesSquare, Paperclip, Pencil, Phone, ShieldAlert, Inbox } from "lucide-react";
 import { assertEmployeeAccess, isAdmin, requireUser, AppError } from "@/server/auth/rbac";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { getEmployee } from "@/server/services/employees";
 import { employeeDossier } from "@/server/services/discipline";
@@ -11,12 +11,12 @@ import { employeeMonthBalance } from "@/server/services/requests";
 import { getSettings } from "@/server/services/settings";
 import { indicativeLeaveBalance, todayNdjamena } from "@/server/services/rules";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Avatar, Empty, PageHeader, Tabs } from "@/components/ui/misc";
+import { Alert, Avatar, Empty, PageHeader, Tabs } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
-import { NewUserDialog } from "@/app/(app)/settings/settings-forms";
+import { NewUserDialog, ResetPasswordButton, ShowTempPasswordButton } from "@/app/(app)/settings/settings-forms";
 import { PresenceLabel } from "@/components/app/presence";
 import { DeactivateDialog, DisciplinaryDialog, UnjustifiedDialog } from "@/components/app/employee-actions";
 import { absenceTone, positionLabel, requestTone, statusTone } from "@/components/app/labels";
@@ -38,7 +38,8 @@ export default async function EmployeePage({ params, searchParams }: { params: P
     getEmployee(id), employeeDossier(id, admin), getSettings(),
     employeeMonthBalance(id, Number(today.slice(0, 4)), Number(today.slice(5, 7))),
     db.select({ id: schema.users.id, role: schema.users.role, isActive: schema.users.isActive, email: schema.users.email,
-      lastSeenAt: schema.users.lastSeenAt, presenceStatus: schema.users.presenceStatus, presenceNote: schema.users.presenceNote })
+      lastSeenAt: schema.users.lastSeenAt, presenceStatus: schema.users.presenceStatus, presenceNote: schema.users.presenceNote,
+      mustChangePassword: schema.users.mustChangePassword, hasTemp: sql<boolean>`${schema.users.tempPasswordEnc} is not null`, lockedUntil: schema.users.lockedUntil })
       .from(schema.users).where(eq(schema.users.employeeId, id)),
   ]);
   if (!row) notFound();
@@ -108,6 +109,32 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         </Card>
       </div>
 
+      {/* Accès à l'application : ce que l'administrateur remet à la personne (identifiant et mot de passe provisoire). */}
+      {admin && account && e.status !== "LEFT" && (
+        <Card className="mt-6">
+          <CardHeader title={t("employees.accessTitle")} />
+          <CardBody className="space-y-4">
+            {account.mustChangePassword && account.isActive && <Alert tone="info">{t("employees.accessHint")}</Alert>}
+            <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
+              <div><dt className="text-muted">{t("employees.loginId")}</dt>
+                <dd className="mt-0.5 font-mono text-base font-semibold tracking-wide select-all">{e.matricule}</dd>
+                <dd className="text-xs text-muted">{t("employees.loginAlt", { email: account.email })}</dd></div>
+              <div><dt className="text-muted">{t("employees.password")}</dt>
+                <dd className="mt-0.5 font-medium">{!account.isActive ? t("employees.accountDisabled")
+                  : account.mustChangePassword ? t("employees.passwordTemp") : t("employees.passwordPersonal")}</dd>
+                {account.lockedUntil && account.lockedUntil > new Date() && <dd className="text-xs text-danger">{t("employees.accountLocked", { time: fmtDateTime(account.lockedUntil) })}</dd>}</div>
+              <div><dt className="text-muted">{t("employees.accessRole")}</dt><dd className="mt-0.5 font-medium">{t(`roles.${account.role}`)}</dd></div>
+            </dl>
+            {account.isActive && account.id !== user.id && (
+              <div className="flex flex-wrap gap-2">
+                {account.mustChangePassword && account.hasTemp && <ShowTempPasswordButton id={account.id} name={`${e.firstName} ${e.lastName}`} />}
+                <ResetPasswordButton id={account.id} name={`${e.firstName} ${e.lastName}`} />
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
       <Card className="mt-6">
         <div className="px-3 pt-1">
           <Tabs label={t("common.tabs")} active={tab} items={tabs.map((k) => ({
@@ -176,7 +203,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                 ...(e.status === "LEFT" ? [[t("employees.exitDate"), fmtDate(e.exitDate)], [t("employees.exitReason"), e.exitReason ?? "—"]] : []),
                 [t("common.updatedAt"), fmtDateTime(e.updatedAt)],
                 ...(admin ? [[t("employees.access"), account
-                  ? `${t(`roles.${account.role}`)} · ${account.email} · ${account.isActive ? t("employees.accountActive") : t("employees.accountDisabled")}`
+                  ? `${t(`roles.${account.role}`)} · ${t("employees.loginId")} : ${e.matricule} · ${account.isActive ? t("employees.accountActive") : t("employees.accountDisabled")}`
                   : t("employees.noAccess")]] : []),
               ].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>)}
             </dl>
