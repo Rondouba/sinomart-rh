@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { AppError, requireUser } from "@/server/auth/rbac";
 import { conversationInfo, directory, getThread, listConversations } from "@/server/services/messaging";
 import { PageHeader } from "@/components/ui/misc";
@@ -10,6 +10,8 @@ import { ConversationList } from "../conversation-list";
 import { MessagesShell } from "../layout-shell";
 import { NewConversationButton } from "../new-conversation";
 import { Thread } from "../thread";
+import { ActionDialog } from "@/components/ui/action-dialog";
+import { removeConversation } from "@/server/controllers/messages";
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -30,7 +32,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           <Link href="/messages" className="rounded-md p-2 text-muted hover:bg-surface-2 lg:hidden" aria-label={t("common.back")}>
             <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Link>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold">{info.title}</h2>
             {(() => {
               const others = info.members.filter((m) => m.id !== user.id);
@@ -39,6 +41,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                 : <p className="truncate text-xs text-muted">{others.map((m) => `${m.name} (${t(`roles.${m.role}`)})`).join(", ")}</p>;
             })()}
           </div>
+          <ActionDialog label="" icon={<Trash2 className="h-4 w-4" />} title={t("messages.deleteConversation")} description={t("messages.deleteConversationHint")}
+            action={removeConversation} hidden={{ id }} confirmLabel={t("common.delete")} confirmVariant="danger" variant="ghost" size="icon" />
         </header>
         <Thread key={id} conversationId={id} meId={user.id} initial={messages} />
       </MessagesShell>

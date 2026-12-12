@@ -316,6 +316,8 @@ export const conversationMembers = pgTable("conversation_members", {
   conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+  /** « Supprimer la conversation » : pour ce membre, les messages antérieurs sont masqués. */
+  clearedAt: timestamp("cleared_at", { withTimezone: true }),
   joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.conversationId, t.userId] }), index("conversation_members_user_idx").on(t.userId)]);
 
@@ -325,6 +327,8 @@ export const messages = pgTable("messages", {
   senderId: uuid("sender_id").notNull().references(() => users.id),
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Message supprimé par son auteur pour tout le monde : le texte et les fichiers sont effacés. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 }, (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt), index("messages_sender_idx").on(t.senderId, t.createdAt)]);
 
 /** Fichiers joints à un message (documents, images). */

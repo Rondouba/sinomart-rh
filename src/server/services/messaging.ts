@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import type { CurrentUser } from "@/server/auth/session";
 import { AppError } from "@/server/auth/rbac";
@@ -11,7 +11,7 @@ const cm = schema.conversationMembers;
 const msg = schema.messages;
 
 export type MessageFile = { id: string; filename: string; mime: string; size: number };
-export type ThreadMessage = { id: string; senderId: string; senderName: string; body: string; createdAt: string; files: MessageFile[] };
+export type ThreadMessage = { id: string; senderId: string; senderName: string; body: string; createdAt: string; files: MessageFile[]; deleted: boolean };
 
 const MAX_FILES = 3;
 const MAX_FILE = 2 * 1024 * 1024;
@@ -69,27 +69,30 @@ export function directory(user: CurrentUser) {
 export async function unreadConversations(userId: string) {
   const [{ n }] = await db.select({ n: sql<number>`count(distinct ${msg.conversationId})::int` }).from(msg)
     .innerJoin(cm, and(eq(cm.conversationId, msg.conversationId), eq(cm.userId, userId)))
-    .where(and(ne(msg.senderId, userId), or(isNull(cm.lastReadAt), gt(msg.createdAt, cm.lastReadAt))));
+    .where(and(ne(msg.senderId, userId), isNull(msg.deletedAt), or(isNull(cm.lastReadAt), gt(msg.createdAt, cm.lastReadAt)),
+      or(isNull(cm.clearedAt), gt(msg.createdAt, cm.clearedAt))));
   return n;
 }
 
 /** Conversations de l'utilisateur, les plus récentes d'abord, avec participants, dernier message et non-lus. */
 export async function listConversations(user: CurrentUser) {
   const mine = await db.select({ id: schema.conversations.id, title: schema.conversations.title, isGroup: schema.conversations.isGroup,
-    lastMessageAt: schema.conversations.lastMessageAt, lastReadAt: cm.lastReadAt })
+    lastMessageAt: schema.conversations.lastMessageAt, lastReadAt: cm.lastReadAt, clearedAt: cm.clearedAt })
     .from(cm).innerJoin(schema.conversations, eq(schema.conversations.id, cm.conversationId))
-    .where(eq(cm.userId, user.id)).orderBy(desc(schema.conversations.lastMessageAt)).limit(100);
+    // Une conversation supprimée par l'utilisateur réapparaît seulement si un nouveau message arrive.
+    .where(and(eq(cm.userId, user.id), or(isNull(cm.clearedAt), gt(schema.conversations.lastMessageAt, cm.clearedAt)))).orderBy(desc(schema.conversations.lastMessageAt)).limit(100);
   if (!mine.length) return [];
   const ids = mine.map((c) => c.id);
   const [members, last, unread] = await Promise.all([
     db.select({ conversationId: cm.conversationId, userId: cm.userId, name: schema.users.displayName, lastSeenAt: schema.users.lastSeenAt, status: schema.users.presenceStatus,
       photoOf: sql<string | null>`(select p.employee_id::text from employee_photos p where p.employee_id = ${schema.users.employeeId})` })
       .from(cm).innerJoin(schema.users, eq(schema.users.id, cm.userId)).where(inArray(cm.conversationId, ids)),
-    db.selectDistinctOn([msg.conversationId], { conversationId: msg.conversationId, body: msg.body, senderId: msg.senderId, createdAt: msg.createdAt })
+    db.selectDistinctOn([msg.conversationId], { conversationId: msg.conversationId, body: msg.body, senderId: msg.senderId, createdAt: msg.createdAt, deletedAt: msg.deletedAt })
       .from(msg).where(inArray(msg.conversationId, ids)).orderBy(msg.conversationId, desc(msg.createdAt)),
     db.select({ conversationId: msg.conversationId, n: count() }).from(msg)
       .innerJoin(cm, and(eq(cm.conversationId, msg.conversationId), eq(cm.userId, user.id)))
-      .where(and(inArray(msg.conversationId, ids), ne(msg.senderId, user.id), or(isNull(cm.lastReadAt), gt(msg.createdAt, cm.lastReadAt))))
+      .where(and(inArray(msg.conversationId, ids), ne(msg.senderId, user.id), isNull(msg.deletedAt), or(isNull(cm.lastReadAt), gt(msg.createdAt, cm.lastReadAt)),
+        or(isNull(cm.clearedAt), gt(msg.createdAt, cm.clearedAt))))
       .groupBy(msg.conversationId),
   ]);
   return mine.map((c) => {
@@ -97,11 +100,13 @@ export async function listConversations(user: CurrentUser) {
     const others = otherRows.map((m) => m.name);
     // Présence affichée pour une conversation à deux.
     const peer = !c.isGroup && otherRows.length === 1 ? { lastSeenAt: otherRows[0].lastSeenAt?.toISOString() ?? null, status: otherRows[0].status, photo: otherRows[0].photoOf ? `/api/employees/${otherRows[0].photoOf}/photo` : null } : null;
-    const l = last.find((x) => x.conversationId === c.id);
+    const found = last.find((x) => x.conversationId === c.id);
+    const l = found && (!c.clearedAt || found.createdAt > c.clearedAt) ? found : undefined;
     return {
       id: c.id, title: c.title || others.join(", ") || "—", isGroup: c.isGroup, lastMessageAt: c.lastMessageAt.toISOString(),
-      preview: l ? (l.senderId === user.id ? "→ " : "") + l.body.slice(0, 90) : "",
-      fileOnly: Boolean(l && !l.body),
+      preview: l && !l.deletedAt ? (l.senderId === user.id ? "→ " : "") + l.body.slice(0, 90) : "",
+      fileOnly: Boolean(l && !l.body && !l.deletedAt),
+      lastDeleted: Boolean(l?.deletedAt),
       peer,
       unread: unread.find((u) => u.conversationId === c.id)?.n ?? 0,
     };
@@ -109,21 +114,52 @@ export async function listConversations(user: CurrentUser) {
 }
 
 async function assertMember(userId: string, conversationId: string) {
-  const [m] = await db.select({ userId: cm.userId }).from(cm).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, userId)));
+  const [m] = await db.select({ userId: cm.userId, clearedAt: cm.clearedAt }).from(cm).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, userId)));
   if (!m) throw new AppError("errors.notFound");
+  return m;
 }
 
 /** Messages d'une conversation (les 200 derniers, ou ceux postérieurs à `after`), lus au passage. */
 export async function getThread(user: CurrentUser, conversationId: string, after?: Date) {
-  await assertMember(user.id, conversationId);
-  const where = after ? and(eq(msg.conversationId, conversationId), gt(msg.createdAt, after)) : eq(msg.conversationId, conversationId);
-  const rows = await db.select({ id: msg.id, senderId: msg.senderId, senderName: schema.users.displayName, body: msg.body, createdAt: msg.createdAt })
+  const { clearedAt } = await assertMember(user.id, conversationId);
+  const where = and(eq(msg.conversationId, conversationId), after ? gt(msg.createdAt, after) : undefined, clearedAt ? gt(msg.createdAt, clearedAt) : undefined);
+  const rows = await db.select({ id: msg.id, senderId: msg.senderId, senderName: schema.users.displayName, body: msg.body, createdAt: msg.createdAt, deletedAt: msg.deletedAt })
     .from(msg).innerJoin(schema.users, eq(schema.users.id, msg.senderId)).where(where).orderBy(desc(msg.createdAt)).limit(200);
   const [files] = await Promise.all([
     filesFor(rows.map((r) => r.id)),
     !after || rows.length ? db.update(cm).set({ lastReadAt: new Date() }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id))) : null,
   ]);
-  return rows.reverse().map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), files: files.get(r.id) ?? [] })) as ThreadMessage[];
+  return rows.reverse().map(({ deletedAt, ...r }) => ({ ...r, body: deletedAt ? "" : r.body, createdAt: r.createdAt.toISOString(),
+    files: deletedAt ? [] : files.get(r.id) ?? [], deleted: Boolean(deletedAt) })) as ThreadMessage[];
+}
+
+/** Identifiants des messages supprimés parmi les plus récents (l'écran ouvert les retire au fil des interrogations). */
+export async function deletedMessageIds(user: CurrentUser, conversationId: string) {
+  await assertMember(user.id, conversationId);
+  const rows = await db.select({ id: msg.id }).from(msg)
+    .where(and(eq(msg.conversationId, conversationId), isNotNull(msg.deletedAt), gt(msg.deletedAt, new Date(Date.now() - 7 * 86400000))))
+    .orderBy(desc(msg.deletedAt)).limit(200);
+  return rows.map((r) => r.id);
+}
+
+/** Supprime un message pour tous : seul son auteur le peut. Le texte et les fichiers sont effacés, une mention reste. */
+export async function deleteMessage(user: CurrentUser, messageId: string) {
+  const [m] = await db.select({ id: msg.id, senderId: msg.senderId, conversationId: msg.conversationId, deletedAt: msg.deletedAt }).from(msg).where(eq(msg.id, messageId));
+  if (!m) throw new AppError("errors.notFound");
+  await assertMember(user.id, m.conversationId);
+  if (m.senderId !== user.id) throw new AppError("errors.forbidden");
+  if (m.deletedAt) return;
+  await db.transaction(async (tx) => {
+    await tx.delete(mf).where(eq(mf.messageId, m.id));
+    await tx.update(msg).set({ body: "", deletedAt: new Date() }).where(eq(msg.id, m.id));
+  });
+}
+
+/** Supprime la conversation de la liste de l'utilisateur seulement ; les autres membres la gardent. */
+export async function clearConversation(user: CurrentUser, conversationId: string) {
+  await assertMember(user.id, conversationId);
+  const now = new Date();
+  await db.update(cm).set({ clearedAt: now, lastReadAt: now }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id)));
 }
 
 export async function conversationInfo(user: CurrentUser, conversationId: string) {
@@ -196,6 +232,6 @@ export async function sendMessage(user: CurrentUser, conversationId: string, bod
       : [];
     await tx.update(schema.conversations).set({ lastMessageAt: now }).where(eq(schema.conversations.id, conversationId));
     await tx.update(cm).set({ lastReadAt: now }).where(and(eq(cm.conversationId, conversationId), eq(cm.userId, user.id)));
-    return { id: row.id, senderId: user.id, senderName: user.displayName, body: row.body, createdAt: row.createdAt.toISOString(), files: saved };
+    return { id: row.id, senderId: user.id, senderName: user.displayName, body: row.body, createdAt: row.createdAt.toISOString(), files: saved, deleted: false };
   });
 }

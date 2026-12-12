@@ -650,7 +650,8 @@
     "overtimeSaved": "加班已登记。",
     "positionDeactivated": "该岗位仍在使用，已改为停用。",
     "employeeCreatedAccess": "档案已创建。登录名和临时密码见“应用登录信息”一栏。",
-    "planningReset": "排班已清空，已按档案重新安排休息日。"
+    "planningReset": "排班已清空，已按档案重新安排休息日。",
+    "conversationDeleted": "已从你的列表中删除该对话。"
   },
   "errors": {
     "unexpected": "发生意外错误，请重试。",
@@ -750,7 +751,13 @@
     "attachHint": "PDF、图片、Word、Excel 或 PowerPoint · 最大 2 MB · 3 个文件",
     "attached": "已附文件",
     "removeFile": "移除 {name}",
-    "fileSent": "附件"
+    "fileSent": "附件",
+    "deleteMessage": "删除消息",
+    "deleteConfirm": "要为所有成员删除这条消息吗？文字和附件将被清除。",
+    "deletedMessage": "此消息已被删除",
+    "deletedByMe": "你删除了这条消息",
+    "deleteConversation": "删除对话",
+    "deleteConversationHint": "该对话将从你的列表中移除，你将不再看到其中的消息，其他成员仍保留。若有人再次给你发消息，只会显示新消息。"
   },
   "mySpace": {
     "noFile": "您的账户未关联员工档案，请联系人事部。",

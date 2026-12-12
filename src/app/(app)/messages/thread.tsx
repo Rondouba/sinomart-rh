@@ -3,10 +3,10 @@ import { Fragment, useCallback, useEffect, useRef, useState, useTransition } fro
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
+import { Ban, FileText, Loader2, Paperclip, SendHorizontal, Trash2, X } from "lucide-react";
 import { cn, fmtDate, fmtDateTime } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
-import { postMessage } from "@/server/controllers/messages";
+import { postMessage, removeMessage } from "@/server/controllers/messages";
 import type { MessageFile, ThreadMessage } from "@/server/services/messaging";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx";
@@ -45,6 +45,8 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
   const [sending, start] = useTransition();
   const bottom = useRef<HTMLDivElement>(null);
   const latest = useRef(initial.at(-1)?.createdAt ?? null);
+  const itemsRef = useRef(initial);
+  useEffect(() => { itemsRef.current = items; }, [items]);
 
   const merge = useCallback((incoming: ThreadMessage[]) => {
     if (!incoming.length) return;
@@ -55,6 +57,25 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
       return next;
     });
   }, []);
+
+  // Un message supprimé (ici ou par son auteur ailleurs) est remplacé par une mention.
+  const markDeleted = useCallback((ids: string[]) => {
+    if (!ids.length) return;
+    const set = new Set(ids);
+    setItems((prev) => prev.some((m) => set.has(m.id) && !m.deleted)
+      ? prev.map((m) => (set.has(m.id) ? { ...m, deleted: true, body: "", files: [] } : m)) : prev);
+  }, []);
+
+  const [removing, startRemove] = useTransition();
+  const remove = (id: string) => {
+    if (removing || !window.confirm(t("messages.deleteConfirm"))) return;
+    const fd = new FormData(); fd.set("id", id);
+    startRemove(async () => {
+      const r = await removeMessage(null, fd);
+      if (r.ok) { markDeleted([id]); router.refresh(); }
+      else toast.error(t.has(r.error) ? t(r.error) : t("errors.unexpected"));
+    });
+  };
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [items.length]);
 
@@ -67,13 +88,16 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
         const r = await fetch(`/api/messages/${conversationId}${q}`, { cache: "no-store", headers: { "x-srh-poll": "1" } });
         if (r.status === 401) return router.refresh();
         if (!r.ok || stop) return;
-        const j = (await r.json()) as { messages: ThreadMessage[] };
-        if (j.messages.length) { merge(j.messages); router.refresh(); } // la liste des conversations se met à jour
+        const j = (await r.json()) as { messages: ThreadMessage[]; deleted?: string[] };
+        const newlyDeleted = (j.deleted ?? []).filter((id) => itemsRef.current.some((m) => m.id === id && !m.deleted));
+        markDeleted(newlyDeleted);
+        if (j.messages.length) merge(j.messages);
+        if (j.messages.length || newlyDeleted.length) router.refresh(); // la liste des conversations se met à jour
       } catch { /* réseau momentanément indisponible : nouvel essai au prochain tour */ }
     };
     const id = setInterval(tick, POLL_MS);
     return () => { stop = true; clearInterval(id); };
-  }, [conversationId, merge, router]);
+  }, [conversationId, markDeleted, merge, router]);
 
   const pick = (list: FileList | null) => {
     if (!list) return;
@@ -109,13 +133,23 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
             return (
               <Fragment key={m.id}>
                 {sep && <li className="my-2 text-center text-[11px] font-medium text-muted" aria-hidden>{day}</li>}
-                <li className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                <li className={cn("group flex items-center gap-1", mine ? "justify-end" : "justify-start")}>
+                  {mine && !m.deleted && (
+                    <button type="button" onClick={() => remove(m.id)} disabled={removing}
+                      className="rounded-md p-1.5 text-muted opacity-60 hover:bg-surface-2 hover:text-danger hover:opacity-100 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      aria-label={t("messages.deleteMessage")} title={t("messages.deleteMessage")}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   <div className={cn("max-w-[78%] rounded-lg px-3 py-2 text-sm",
-                    mine ? "bg-primary-solid text-primary-fg" : "border border-border bg-surface-2 text-fg")}>
+                    m.deleted ? "border border-dashed border-border bg-surface text-muted"
+                      : mine ? "bg-primary-solid text-primary-fg" : "border border-border bg-surface-2 text-fg")}>
                     {!mine && <p className="mb-0.5 text-[11px] font-semibold text-primary-soft-fg">{m.senderName}</p>}
-                    {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                    {m.deleted
+                      ? <p className="flex items-center gap-1.5 italic"><Ban className="h-3.5 w-3.5" aria-hidden />{mine ? t("messages.deletedByMe") : t("messages.deletedMessage")}</p>
+                      : m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                     {m.files.map((f) => <Attachment key={f.id} f={f} mine={mine} />)}
-                    <p className={cn("mt-1 text-end text-[10px] tabular", mine ? "text-primary-fg/75" : "text-muted")}>{fmtDateTime(m.createdAt).slice(-5)}</p>
+                    <p className={cn("mt-1 text-end text-[10px] tabular", mine && !m.deleted ? "text-primary-fg/75" : "text-muted")}>{fmtDateTime(m.createdAt).slice(-5)}</p>
                   </div>
                 </li>
               </Fragment>

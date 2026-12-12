@@ -650,7 +650,8 @@
     "overtimeSaved": "Horas extra registradas.",
     "positionDeactivated": "Puesto aún en uso: se ha desactivado.",
     "employeeCreatedAccess": "Ficha creada. El identificador y la contraseña provisional están en el recuadro «Acceso a la aplicación».",
-    "planningReset": "Planificación vaciada; se han vuelto a colocar los días de descanso de las fichas."
+    "planningReset": "Planificación vaciada; se han vuelto a colocar los días de descanso de las fichas.",
+    "conversationDeleted": "Conversación eliminada de su lista."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -750,7 +751,13 @@
     "attachHint": "PDF, imagen, Word, Excel o PowerPoint · 2 MB máx. · 3 archivos",
     "attached": "Archivos adjuntos",
     "removeFile": "Quitar {name}",
-    "fileSent": "Archivo adjunto"
+    "fileSent": "Archivo adjunto",
+    "deleteMessage": "Eliminar mensaje",
+    "deleteConfirm": "¿Eliminar este mensaje para todos? Se borrarán el texto y los archivos adjuntos.",
+    "deletedMessage": "Este mensaje fue eliminado",
+    "deletedByMe": "Eliminaste este mensaje",
+    "deleteConversation": "Eliminar conversación",
+    "deleteConversationHint": "La conversación desaparece de su lista y ya no verá sus mensajes. Los demás participantes la conservan. Si alguien vuelve a escribirle, solo aparecerán los mensajes nuevos."
   },
   "mySpace": {
     "noFile": "Su cuenta no está vinculada a ninguna ficha de empleado. Contacte con personal.",

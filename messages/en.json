@@ -650,7 +650,8 @@
     "overtimeSaved": "Overtime saved.",
     "positionDeactivated": "Position still in use: it has been deactivated.",
     "employeeCreatedAccess": "Record created. The login and temporary password are in the “App access” panel.",
-    "planningReset": "Schedule cleared; each record's rest day has been placed again."
+    "planningReset": "Schedule cleared; each record's rest day has been placed again.",
+    "conversationDeleted": "Conversation removed from your list."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -750,7 +751,13 @@
     "attachHint": "PDF, image, Word, Excel or PowerPoint · 2 MB max · 3 files",
     "attached": "Attached files",
     "removeFile": "Remove {name}",
-    "fileSent": "Attachment"
+    "fileSent": "Attachment",
+    "deleteMessage": "Delete message",
+    "deleteConfirm": "Delete this message for everyone? Its text and attached files will be erased.",
+    "deletedMessage": "This message was deleted",
+    "deletedByMe": "You deleted this message",
+    "deleteConversation": "Delete conversation",
+    "deleteConversationHint": "The conversation leaves your list and its messages are no longer shown to you. Other participants keep it. If someone writes to you again, only new messages will appear."
   },
   "mySpace": {
     "noFile": "Your account is not linked to an employee record. Contact HR.",

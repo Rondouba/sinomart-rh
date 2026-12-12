@@ -650,7 +650,8 @@
     "overtimeSaved": "Heures supplémentaires enregistrées.",
     "positionDeactivated": "Poste encore utilisé : il a été désactivé.",
     "employeeCreatedAccess": "Fiche créée. L'identifiant et le mot de passe provisoire sont dans l'encart « Accès à l'application ».",
-    "planningReset": "Planning remis à blanc ; les jours de repos des fiches ont été reposés."
+    "planningReset": "Planning remis à blanc ; les jours de repos des fiches ont été reposés.",
+    "conversationDeleted": "Conversation supprimée de votre liste."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -750,7 +751,13 @@
     "attachHint": "PDF, image, Word, Excel ou PowerPoint · 2 Mo max · 3 fichiers",
     "attached": "Fichiers joints",
     "removeFile": "Retirer {name}",
-    "fileSent": "Fichier joint"
+    "fileSent": "Fichier joint",
+    "deleteMessage": "Supprimer le message",
+    "deleteConfirm": "Supprimer ce message pour tous les participants ? Le texte et les fichiers joints seront effacés.",
+    "deletedMessage": "Ce message a été supprimé",
+    "deletedByMe": "Vous avez supprimé ce message",
+    "deleteConversation": "Supprimer la conversation",
+    "deleteConversationHint": "La conversation disparaît de votre liste et ses messages ne vous sont plus affichés. Les autres participants la gardent. Si quelqu'un vous écrit de nouveau, seuls les nouveaux messages apparaîtront."
   },
   "mySpace": {
     "noFile": "Votre compte n'est relié à aucune fiche employé. Contactez le responsable du personnel.",
