@@ -306,7 +306,13 @@
     "passwordTemp": "Provisoire, à changer à la première connexion",
     "passwordPersonal": "Personnel (déjà choisi par la personne)",
     "accountLocked": "Compte bloqué après plusieurs erreurs, jusqu'à {time}. « Réinitialiser » le débloque.",
-    "accessRole": "Rôle dans l'application"
+    "accessRole": "Rôle dans l'application",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer définitivement {name}",
+    "deleteHint": "La fiche et tout ce qui la concerne disparaissent : demandes, absences, planning, heures supplémentaires, sanctions, pièces jointes et photo. Son accès à l'application est fermé. Cette opération ne peut pas être annulée.",
+    "deletePreferDeactivate": "Pour une personne qui quitte l'entreprise, utilisez plutôt « Désactiver » : son historique est conservé. La suppression convient à une fiche créée par erreur, en double ou pour un essai.",
+    "deleteConfirmLabel": "Pour confirmer, saisissez le matricule {matricule}",
+    "deleteConfirm": "Supprimer définitivement"
   },
   "teams": {
     "subtitle": "Une équipe appartient à un poste et a un seul chef.",
@@ -327,7 +333,10 @@
     "deactivate": "Désactiver l'équipe",
     "deactivateHint": "Possible uniquement lorsque l'équipe n'a plus de membres.",
     "activate": "Réactiver l'équipe",
-    "hierarchyLink": "Hiérarchie et accès"
+    "hierarchyLink": "Hiérarchie et accès",
+    "delete": "Supprimer l'équipe",
+    "deleteHint": "L'équipe « {name} » et ses plannings seront supprimés. Ses membres restent dans le personnel, sans équipe, et gardent leurs jours de repos ; son chef redevient employé. Cette opération ne peut pas être annulée.",
+    "deleteConfirm": "Supprimer"
   },
   "planning": {
     "subtitle": "Cliquez sur un jour pour placer ou retirer un repos. Un repos par semaine au minimum.",
@@ -651,7 +660,9 @@
     "positionDeactivated": "Poste encore utilisé : il a été désactivé.",
     "employeeCreatedAccess": "Fiche créée. L'identifiant et le mot de passe provisoire sont dans l'encart « Accès à l'application ».",
     "planningReset": "Planning remis à blanc ; les jours de repos des fiches ont été reposés.",
-    "conversationDeleted": "Conversation supprimée de votre liste."
+    "conversationDeleted": "Conversation supprimée de votre liste.",
+    "employeeDeleted": "Fiche supprimée.",
+    "teamDeleted": "Équipe supprimée."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -728,7 +739,10 @@
     "photoTooLarge": "La photo dépasse 2 Mo.",
     "photoType": "La photo doit être une image JPEG, PNG ou WebP.",
     "photoRequired": "La photo est obligatoire.",
-    "lastAdmin": "Impossible : il doit rester au moins un administrateur actif."
+    "lastAdmin": "Impossible : il doit rester au moins un administrateur actif.",
+    "confirmMismatch": "Le matricule saisi ne correspond pas.",
+    "sendFailed": "L'envoi n'a pas abouti. Vos saisies sont conservées : réessayez dans un instant.",
+    "offline": "Pas de connexion Internet. Vos saisies sont conservées : réessayez une fois reconnecté."
   },
   "messages": {
     "subtitle": "Échangez avec vos collègues, votre chef ou la direction.",

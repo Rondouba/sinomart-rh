@@ -7,6 +7,11 @@ import { Ban, FileText, Loader2, Paperclip, SendHorizontal, Trash2, X } from "lu
 import { cn, fmtDate, fmtDateTime } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { postMessage, removeMessage } from "@/server/controllers/messages";
+import { MAX_UPLOAD, prepareFiles } from "@/lib/client-files";
+import type { ActionResult } from "@/server/controllers/result";
+
+/** Somme des pièces d'un message, sous la limite d'envoi du serveur (comme côté serveur). */
+const MAX_TOTAL = Math.floor(2.8 * 1024 * 1024);
 import type { MessageFile, ThreadMessage } from "@/server/services/messaging";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx";
@@ -71,7 +76,7 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
     if (removing || !window.confirm(t("messages.deleteConfirm"))) return;
     const fd = new FormData(); fd.set("id", id);
     startRemove(async () => {
-      const r = await removeMessage(null, fd);
+      const r = await removeMessage(null, fd).catch((): ActionResult => ({ ok: false, error: "errors.sendFailed" }));
       if (r.ok) { markDeleted([id]); router.refresh(); }
       else toast.error(t.has(r.error) ? t(r.error) : t("errors.unexpected"));
     });
@@ -99,12 +104,14 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
     return () => { stop = true; clearInterval(id); };
   }, [conversationId, markDeleted, merge, router]);
 
-  const pick = (list: FileList | null) => {
-    if (!list) return;
-    const next = [...files, ...Array.from(list)].slice(0, 3);
-    if (next.some((f) => f.size > 2 * 1024 * 1024)) toast.error(t("errors.fileTooLarge"));
-    setFiles(next.filter((f) => f.size <= 2 * 1024 * 1024));
+  const pick = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const chosen = Array.from(list);
     if (fileInput.current) fileInput.current.value = "";
+    // Les photos sont réduites avant l'envoi ; un autre fichier trop lourd est refusé tout de suite.
+    const { files: ready, tooLarge } = await prepareFiles(chosen);
+    if (tooLarge.length) toast.error(t("errors.fileTooLarge"));
+    setFiles((prev) => [...prev, ...ready.filter((f) => f.size <= MAX_UPLOAD)].slice(0, 3));
   };
 
   const send = () => {
@@ -113,8 +120,9 @@ export function Thread({ conversationId, meId, initial }: { conversationId: stri
     const fd = new FormData();
     fd.set("conversationId", conversationId); fd.set("body", body);
     for (const f of files) fd.append("files", f);
+    if (files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL) { toast.error(t("errors.fileTooLarge")); return; }
     start(async () => {
-      const r = await postMessage(null, fd);
+      const r = await postMessage(null, fd).catch((): ActionResult<ThreadMessage> => ({ ok: false, error: navigator.onLine ? "errors.sendFailed" : "errors.offline" }));
       if (r.ok && r.data) { setText(""); setFiles([]); merge([r.data]); }
       else if (!r.ok) toast.error(t.has(r.error) ? t(r.error) : t("errors.unexpected"));
     });

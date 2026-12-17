@@ -18,6 +18,7 @@ export async function listUsers() {
   }).from(schema.users)
     .leftJoin(schema.employees, eq(schema.employees.id, schema.users.employeeId))
     .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
+    .where(isNull(schema.users.deletedAt)) // comptes des fiches supprimées : gardés pour l'historique, plus listés
     .orderBy(asc(schema.users.role), asc(schema.users.displayName));
 }
 

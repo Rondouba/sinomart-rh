@@ -306,7 +306,13 @@
     "passwordTemp": "Temporary, to be changed at first sign-in",
     "passwordPersonal": "Personal (already set by the person)",
     "accountLocked": "Locked after several failed attempts until {time}. “Reset” unlocks it.",
-    "accessRole": "Role in the app"
+    "accessRole": "Role in the app",
+    "delete": "Delete",
+    "deleteTitle": "Permanently delete {name}",
+    "deleteHint": "The record and everything attached to it are removed: requests, absences, schedule, overtime, disciplinary records, attachments and photo. App access is closed. This cannot be undone.",
+    "deletePreferDeactivate": "For someone leaving the company, use “Deactivate” instead: their history is kept. Deletion is meant for a record created by mistake, a duplicate or a test.",
+    "deleteConfirmLabel": "To confirm, type the staff number {matricule}",
+    "deleteConfirm": "Delete permanently"
   },
   "teams": {
     "subtitle": "A team belongs to one position and has a single leader.",
@@ -327,7 +333,10 @@
     "deactivate": "Deactivate team",
     "deactivateHint": "Only possible once the team has no members.",
     "activate": "Reactivate team",
-    "hierarchyLink": "Hierarchy and access"
+    "hierarchyLink": "Hierarchy and access",
+    "delete": "Delete team",
+    "deleteHint": "Team “{name}” and its schedules will be deleted. Its members stay on staff without a team and keep their rest days; its leader becomes an employee again. This cannot be undone.",
+    "deleteConfirm": "Delete"
   },
   "planning": {
     "subtitle": "Click a day to add or remove a rest day. At least one rest day per week.",
@@ -651,7 +660,9 @@
     "positionDeactivated": "Position still in use: it has been deactivated.",
     "employeeCreatedAccess": "Record created. The login and temporary password are in the “App access” panel.",
     "planningReset": "Schedule cleared; each record's rest day has been placed again.",
-    "conversationDeleted": "Conversation removed from your list."
+    "conversationDeleted": "Conversation removed from your list.",
+    "employeeDeleted": "Record deleted.",
+    "teamDeleted": "Team deleted."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -728,7 +739,10 @@
     "photoTooLarge": "The photo is larger than 2 MB.",
     "photoType": "The photo must be a JPEG, PNG or WebP image.",
     "photoRequired": "A photo is required.",
-    "lastAdmin": "Not possible: at least one administrator must remain active."
+    "lastAdmin": "Not possible: at least one administrator must remain active.",
+    "confirmMismatch": "The staff number you typed does not match.",
+    "sendFailed": "Sending failed. What you entered is kept: try again in a moment.",
+    "offline": "No internet connection. What you entered is kept: try again once you are back online."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",

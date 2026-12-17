@@ -1,12 +1,13 @@
 import "server-only";
 import { fmtDate } from "@/lib/utils";
-import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/server/db";
-import { AppError } from "@/server/auth/rbac";
+import { AppError, isAdmin } from "@/server/auth/rbac";
 import type { CurrentUser } from "@/server/auth/session";
 import { audit } from "./audit";
 import { notifyUsers } from "./notifications";
+import { todayNdjamena } from "./rules";
 
 const leader = alias(schema.employees, "leader");
 const deputy = alias(schema.employees, "deputy");
@@ -112,3 +113,35 @@ export async function leaderCandidates() {
 }
 
 export const listPositions = () => db.select().from(schema.positions).orderBy(asc(schema.positions.id));
+
+/**
+ * Suppression définitive d'une équipe, réservée aux administrateurs. Ses membres restent dans le personnel,
+ * « sans équipe », et leurs repos restent posés ; les plannings de l'équipe sont supprimés.
+ * L'historique des affectations garde la trace du passage dans l'équipe, sans le lien vers elle.
+ */
+export async function deleteTeam(user: CurrentUser, teamId: string) {
+  if (!isAdmin(user.role)) throw new AppError("errors.forbidden");
+  await db.transaction(async (tx) => {
+    const [team] = await tx.select().from(schema.teams).where(eq(schema.teams.id, teamId)).for("update");
+    if (!team) throw new AppError("errors.notFound");
+    const members = await tx.update(schema.employees).set({ teamId: null, role: "MEMBER", updatedAt: new Date() })
+      .where(eq(schema.employees.teamId, teamId)).returning({ id: schema.employees.id, status: schema.employees.status });
+    const today = todayNdjamena();
+    await tx.update(schema.assignments).set({ toDate: today }).where(and(eq(schema.assignments.teamId, teamId), isNull(schema.assignments.toDate)));
+    await tx.update(schema.assignments).set({ teamId: null }).where(eq(schema.assignments.teamId, teamId));
+    for (const m of members.filter((x) => x.status !== "LEFT")) {
+      await tx.insert(schema.assignments).values({ employeeId: m.id, teamId: null, role: "MEMBER", fromDate: today });
+    }
+    // Le chef de l'équipe supprimée redevient employé dans l'application, sauf s'il est suppléant ailleurs.
+    const deputies = (await tx.select({ id: schema.teams.deputyId }).from(schema.teams).where(ne(schema.teams.id, teamId)))
+      .map((r) => r.id).filter((x): x is string => Boolean(x));
+    const memberIds = members.map((m) => m.id).filter((x) => !deputies.includes(x));
+    if (memberIds.length) {
+      await tx.update(schema.users).set({ role: "EMPLOYE", updatedAt: new Date() })
+        .where(and(inArray(schema.users.employeeId, memberIds), eq(schema.users.role, "CHEF_EQUIPE")));
+    }
+    await tx.delete(schema.schedules).where(eq(schema.schedules.teamId, teamId));
+    await tx.delete(schema.teams).where(eq(schema.teams.id, teamId));
+    await audit(tx, user, { action: "team.delete", entity: "team", entityId: teamId, before: { name: team.name }, after: { members: members.length } });
+  });
+}

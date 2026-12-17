@@ -3,7 +3,8 @@ import { isValidISO } from "@/server/services/rules";
 
 export const isoDate = z.string().trim().refine(isValidISO, "errors.invalidDate");
 export const optIsoDate = z.union([z.literal("").transform(() => null), isoDate]).nullable().optional().transform((v) => v || null);
-export const uuid = z.string().uuid("errors.invalidField");
+// Tout identifiant que PostgreSQL accepte (8-4-4-4-12 hexadécimal), y compris hors norme RFC (données importées ou d'essai).
+export const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "errors.invalidField");
 const text = (max: number) => z.string().trim().max(max, "errors.tooLong");
 export const reqText = (max: number) => text(max).min(1, "errors.required");
 export const optText = (max: number) => text(max).optional().transform((v) => v || null);

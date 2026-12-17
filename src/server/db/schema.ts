@@ -86,6 +86,8 @@ export const users = pgTable("users", {
   employeeId: uuid("employee_id").references(() => employees.id),
   displayName: text("display_name").notNull(),
   isActive: boolean("is_active").notNull().default(true),
+  /** Compte d'un employé supprimé : gardé pour l'historique (messages, journal), masqué partout ailleurs. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   mustChangePassword: boolean("must_change_password").notNull().default(true),
   failedAttempts: integer("failed_attempts").notNull().default(0),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
@@ -350,3 +352,16 @@ export type Team = typeof teams.$inferSelect;
 export type Role = (typeof roleEnum.enumValues)[number];
 export type AbsenceType = (typeof absenceTypeEnum.enumValues)[number];
 export type RequestStatus = (typeof requestStatusEnum.enumValues)[number];
+
+/** Erreurs serveur, retrouvées par la référence affichée à l'écran (digest). Sans cookies ni contenu de formulaire. */
+export const errorLogs = pgTable("error_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  digest: text("digest"),
+  method: text("method"),
+  path: text("path"),
+  route: text("route"),
+  routeType: text("route_type"),
+  message: text("message").notNull(),
+  stack: text("stack"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("error_logs_digest_idx").on(t.digest), index("error_logs_created_idx").on(t.createdAt)]);

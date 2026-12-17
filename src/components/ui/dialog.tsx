@@ -27,7 +27,7 @@ export function Dialog({ trigger, title, description, children, size = "md", def
     <>
       {trigger(() => setOpen(true))}
       <dialog ref={ref} onClose={close} onCancel={close} aria-labelledby={titleId}
-        className={cn("m-auto w-[calc(100%-2rem)] rounded-lg border border-border bg-surface p-0 text-fg shadow-[0_16px_48px_rgb(0_0_0/0.22)]",
+        className={cn("m-auto w-[calc(100%-2rem)] rounded-lg border border-border bg-surface p-0 text-start text-fg shadow-[0_16px_48px_rgb(0_0_0/0.22)]",
           { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" }[size])}>
         {open && (
           <Ctx.Provider value={{ close }}>

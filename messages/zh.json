@@ -306,7 +306,13 @@
     "passwordTemp": "临时密码，首次登录时须修改",
     "passwordPersonal": "个人密码（本人已设置）",
     "accountLocked": "多次输错后已锁定至 {time}。“重置”可解锁。",
-    "accessRole": "应用中的角色"
+    "accessRole": "应用中的角色",
+    "delete": "删除",
+    "deleteTitle": "永久删除 {name}",
+    "deleteHint": "该档案及其所有相关内容将被删除：申请、缺勤、排班、加班、处分、附件和照片，并关闭其应用登录。此操作无法撤销。",
+    "deletePreferDeactivate": "员工离职时请改用“停用”，可保留其历史记录。删除适用于误建、重复或测试的档案。",
+    "deleteConfirmLabel": "请输入工号 {matricule} 以确认",
+    "deleteConfirm": "永久删除"
   },
   "teams": {
     "subtitle": "每个班组属于一个岗位，只有一名班组长。",
@@ -327,7 +333,10 @@
     "deactivate": "停用班组",
     "deactivateHint": "班组没有成员后才能停用。",
     "activate": "重新启用班组",
-    "hierarchyLink": "组织架构与账号"
+    "hierarchyLink": "组织架构与账号",
+    "delete": "删除班组",
+    "deleteHint": "将删除班组“{name}”及其排班。成员仍在员工名单中（无班组），并保留休息日；班组长恢复为普通员工。此操作无法撤销。",
+    "deleteConfirm": "删除"
   },
   "planning": {
     "subtitle": "点击某一天可添加或取消休息日。每周至少休息一天。",
@@ -651,7 +660,9 @@
     "positionDeactivated": "该岗位仍在使用，已改为停用。",
     "employeeCreatedAccess": "档案已创建。登录名和临时密码见“应用登录信息”一栏。",
     "planningReset": "排班已清空，已按档案重新安排休息日。",
-    "conversationDeleted": "已从你的列表中删除该对话。"
+    "conversationDeleted": "已从你的列表中删除该对话。",
+    "employeeDeleted": "档案已删除。",
+    "teamDeleted": "班组已删除。"
   },
   "errors": {
     "unexpected": "发生意外错误，请重试。",
@@ -728,7 +739,10 @@
     "photoTooLarge": "照片超过 2 MB。",
     "photoType": "照片须为 JPEG、PNG 或 WebP 图片。",
     "photoRequired": "照片为必填项。",
-    "lastAdmin": "无法操作：至少要保留一名有效的管理员。"
+    "lastAdmin": "无法操作：至少要保留一名有效的管理员。",
+    "confirmMismatch": "输入的工号不一致。",
+    "sendFailed": "发送未成功。已填写的内容仍保留，请稍后重试。",
+    "offline": "没有网络连接。已填写的内容仍保留，恢复连接后请重试。"
   },
   "messages": {
     "subtitle": "与同事、班组长或管理层交流。",

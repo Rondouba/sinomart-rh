@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarX2, Gavel, UserX } from "lucide-react";
+import { CalendarX2, Gavel, Trash2, UserX } from "lucide-react";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
-import { deactivate } from "@/server/controllers/employees";
+import { deactivate, removeEmployee } from "@/server/controllers/employees";
 import { disciplinaryAction, unjustified } from "@/server/controllers/discipline";
 
 function Footer({ label, variant = "primary" }: { label: string; variant?: "primary" | "danger" }) {
@@ -86,5 +86,36 @@ export function DisciplinaryDialog({ employeeId, today }: { employeeId: string; 
         <Footer label={t("save")} />
       </Close>
     </Dialog>
+  );
+}
+
+/** Suppression définitive : l'administrateur retape le matricule pour confirmer. */
+export function DeleteEmployeeDialog({ id, matricule, name }: { id: string; matricule: string; name: string }) {
+  const t = useTranslations("employees");
+  const [typed, setTyped] = useState("");
+  return (
+    <Dialog title={t("deleteTitle", { name })} size="sm"
+      trigger={(open) => <button type="button" onClick={open} className={buttonClass("ghost", "sm", "text-danger")}><Trash2 className="h-4 w-4" />{t("delete")}</button>}>
+      <Close action={removeEmployee} className="flex flex-col gap-4">
+        <input type="hidden" name="id" value={id} />
+        <Alert tone="danger">{t("deleteHint")}</Alert>
+        <p className="text-sm text-muted">{t("deletePreferDeactivate")}</p>
+        <FormField name="confirm" label={t("deleteConfirmLabel", { matricule })} required>
+          <Input id="confirm" name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} required />
+        </FormField>
+        <DeleteFooter label={t("deleteConfirm")} ready={typed.trim().toUpperCase() === matricule.toUpperCase()} />
+      </Close>
+    </Dialog>
+  );
+}
+
+function DeleteFooter({ label, ready }: { label: string; ready: boolean }) {
+  const { close } = useDialog();
+  const t = useTranslations("common");
+  return (
+    <div className="flex justify-end gap-2 pt-1">
+      <Button variant="secondary" onClick={close}>{t("cancel")}</Button>
+      <SubmitButton variant="danger" disabled={!ready}>{label}</SubmitButton>
+    </div>
   );
 }

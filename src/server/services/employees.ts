@@ -141,7 +141,7 @@ export async function updateEmployee(user: CurrentUser, id: string, input: Emplo
   });
 }
 
-/** RG29 — désactivation, jamais de suppression ; le compte lié est bloqué le jour même. */
+/** RG29 — désactivation (départ) : l'historique est gardé et le compte lié est bloqué le jour même. Voir aussi deleteEmployee. */
 export async function deactivateEmployee(user: CurrentUser, id: string, exitDate: string, reason: string) {
   await db.transaction(async (tx) => {
     const [before] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
@@ -186,3 +186,49 @@ export async function reactivateEmployee(user: CurrentUser, id: string) {
   });
 }
 
+
+/**
+ * Suppression définitive d'une fiche (erreur de saisie, doublon, fiche d'essai), réservée aux administrateurs.
+ * Tout ce qui ne concerne que cette personne disparaît : demandes, absences, planning, heures supplémentaires,
+ * sanctions, pièces, photo. Son compte est fermé et anonymisé mais gardé, pour que les messages et le journal
+ * d'audit restent lisibles. Pour un départ, la désactivation (RG29) reste la voie normale : elle conserve l'historique.
+ */
+export async function deleteEmployee(user: CurrentUser, id: string, confirmation: string) {
+  if (!isAdmin(user.role)) throw new AppError("errors.forbidden");
+  await db.transaction(async (tx) => {
+    const [emp] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
+    if (!emp) throw new AppError("errors.notFound");
+    if (confirmation.trim().toUpperCase() !== emp.matricule.toUpperCase()) throw new AppError("errors.confirmMismatch");
+    const linked = await tx.select().from(schema.users).where(eq(schema.users.employeeId, id));
+    for (const u of linked) {
+      if (u.id === user.id) throw new AppError("errors.selfAction");
+      if (u.isActive && (u.role === "DIRECTEUR_GENERAL" || u.role === "RESP_PERSONNEL")) {
+        const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.users)
+          .where(and(inArray(schema.users.role, ["DIRECTEUR_GENERAL", "RESP_PERSONNEL"]), eq(schema.users.isActive, true), ne(schema.users.id, u.id)));
+        if (n < 1) throw new AppError("errors.lastAdmin");
+      }
+    }
+    const absences = await tx.delete(schema.absences).where(eq(schema.absences.employeeId, id)).returning({ id: schema.absences.id });
+    const reqs = await tx.delete(schema.requests).where(eq(schema.requests.employeeId, id)).returning({ id: schema.requests.id });
+    await tx.delete(schema.disciplinary).where(eq(schema.disciplinary.employeeId, id));
+    await tx.delete(schema.attachments).where(eq(schema.attachments.employeeId, id));
+    await tx.delete(schema.restDays).where(eq(schema.restDays.employeeId, id));
+    await tx.delete(schema.assignments).where(eq(schema.assignments.employeeId, id));
+    await tx.update(schema.teams).set({ leaderId: null }).where(eq(schema.teams.leaderId, id));
+    await tx.update(schema.teams).set({ deputyId: null, deputyFrom: null, deputyTo: null }).where(eq(schema.teams.deputyId, id));
+    for (const u of linked) {
+      await tx.update(schema.users).set({
+        isActive: false, employeeId: null, deletedAt: new Date(), updatedAt: new Date(),
+        // L'adresse est libérée : le matricule pourra resservir à une nouvelle fiche.
+        email: `supprime-${u.id}@supprime.sinomart.td`, tempPasswordEnc: null, mustChangePassword: false,
+      }).where(eq(schema.users.id, u.id));
+      await tx.delete(schema.sessions).where(eq(schema.sessions.userId, u.id));
+      await tx.delete(schema.notifications).where(eq(schema.notifications.userId, u.id));
+    }
+    // Photo, souhaits de repos et heures supplémentaires suivent la fiche (suppression en cascade).
+    await tx.delete(schema.employees).where(eq(schema.employees.id, id));
+    await audit(tx, user, { action: "employee.delete", entity: "employee", entityId: id, employeeId: id,
+      before: { matricule: emp.matricule, name: `${emp.firstName} ${emp.lastName}`, teamId: emp.teamId, status: emp.status },
+      after: { absences: absences.length, requests: reqs.length, accounts: linked.length } });
+  });
+}

@@ -1,12 +1,12 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, Crown, UserCog, Power } from "lucide-react";
+import { Plus, Pencil, Crown, UserCog, Power, Trash2 } from "lucide-react";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
-import { saveDeputy, saveLeader, saveTeam, toggleTeam } from "@/server/controllers/teams";
+import { removeTeam, saveDeputy, saveLeader, saveTeam, toggleTeam } from "@/server/controllers/teams";
 
 function Form({ action, children }: { action: Parameters<typeof ActionForm>[0]["action"]; children: React.ReactNode }) {
   const { close } = useDialog();
@@ -74,6 +74,9 @@ export function TeamRowActions({ team, members, candidates, today }: { team: Tea
           </Form>
         </Dialog>
       </>}
+      <ActionDialog label="" icon={<Trash2 className={icon} />} variant="ghost" size="icon" title={t("teams.delete")}
+        description={t("teams.deleteHint", { name: team.name })} action={removeTeam} hidden={{ teamId: team.id }}
+        confirmLabel={t("teams.deleteConfirm")} confirmVariant="danger" />
       <ActionDialog label="" icon={<Power className={icon} />} variant="ghost" size="icon" title={team.isActive ? t("teams.deactivate") : t("teams.activate")}
         description={team.isActive ? t("teams.deactivateHint") : undefined} action={toggleTeam} hidden={{ teamId: team.id, active: String(!team.isActive) }}
         confirmLabel={team.isActive ? t("teams.deactivate") : t("teams.activate")} confirmVariant={team.isActive ? "danger" : "primary"} />

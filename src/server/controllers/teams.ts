@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { optIsoDate, reqText, uuid } from "@/server/validation";
-import { createTeam, renameTeam, setDeputy, setLeader, setTeamActive } from "@/server/services/teams";
+import { createTeam, deleteTeam, renameTeam, setDeputy, setLeader, setTeamActive } from "@/server/services/teams";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
 
@@ -40,5 +40,14 @@ export async function toggleTeam(_: ActionResult | null, fd: FormData): Promise<
     const user = await actor(ADMINS);
     await setTeamActive(user, uuid.parse(fd.get("teamId")), str(fd, "active") === "true");
     return { ok: true, message: "success.saved" };
+  });
+}
+
+/** Suppression définitive d'une équipe ; ses membres restent dans le personnel, sans équipe. */
+export async function removeTeam(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    await deleteTeam(user, uuid.parse(fd.get("teamId")));
+    return { ok: true, message: "success.teamDeleted" };
   });
 }

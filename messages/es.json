@@ -306,7 +306,13 @@
     "passwordTemp": "Provisional, a cambiar en el primer inicio de sesión",
     "passwordPersonal": "Personal (ya elegida por la persona)",
     "accountLocked": "Bloqueada tras varios errores hasta {time}. «Restablecer» la desbloquea.",
-    "accessRole": "Rol en la aplicación"
+    "accessRole": "Rol en la aplicación",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar definitivamente a {name}",
+    "deleteHint": "Se eliminan la ficha y todo lo relacionado: solicitudes, ausencias, planificación, horas extra, sanciones, adjuntos y foto. Se cierra su acceso a la aplicación. No se puede deshacer.",
+    "deletePreferDeactivate": "Para alguien que deja la empresa, use mejor «Desactivar»: se conserva su historial. La eliminación es para una ficha creada por error, duplicada o de prueba.",
+    "deleteConfirmLabel": "Para confirmar, escriba la matrícula {matricule}",
+    "deleteConfirm": "Eliminar definitivamente"
   },
   "teams": {
     "subtitle": "Un equipo pertenece a un puesto y tiene un solo jefe.",
@@ -327,7 +333,10 @@
     "deactivate": "Desactivar el equipo",
     "deactivateHint": "Solo es posible cuando el equipo ya no tiene miembros.",
     "activate": "Reactivar el equipo",
-    "hierarchyLink": "Jerarquía y accesos"
+    "hierarchyLink": "Jerarquía y accesos",
+    "delete": "Eliminar equipo",
+    "deleteHint": "Se eliminarán el equipo «{name}» y sus planificaciones. Sus miembros siguen en el personal, sin equipo, y conservan sus días de descanso; su jefe vuelve a ser empleado. No se puede deshacer.",
+    "deleteConfirm": "Eliminar"
   },
   "planning": {
     "subtitle": "Haga clic en un día para poner o quitar un descanso. Como mínimo un descanso por semana.",
@@ -651,7 +660,9 @@
     "positionDeactivated": "Puesto aún en uso: se ha desactivado.",
     "employeeCreatedAccess": "Ficha creada. El identificador y la contraseña provisional están en el recuadro «Acceso a la aplicación».",
     "planningReset": "Planificación vaciada; se han vuelto a colocar los días de descanso de las fichas.",
-    "conversationDeleted": "Conversación eliminada de su lista."
+    "conversationDeleted": "Conversación eliminada de su lista.",
+    "employeeDeleted": "Ficha eliminada.",
+    "teamDeleted": "Equipo eliminado."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -728,7 +739,10 @@
     "photoTooLarge": "La foto supera los 2 MB.",
     "photoType": "La foto debe ser una imagen JPEG, PNG o WebP.",
     "photoRequired": "La foto es obligatoria.",
-    "lastAdmin": "No es posible: debe quedar al menos un administrador activo."
+    "lastAdmin": "No es posible: debe quedar al menos un administrador activo.",
+    "confirmMismatch": "La matrícula escrita no coincide.",
+    "sendFailed": "El envío no se completó. Sus datos se conservan: vuelva a intentarlo en un momento.",
+    "offline": "Sin conexión a Internet. Sus datos se conservan: vuelva a intentarlo cuando se reconecte."
   },
   "messages": {
     "subtitle": "Converse con sus colegas, su jefe o la dirección.",

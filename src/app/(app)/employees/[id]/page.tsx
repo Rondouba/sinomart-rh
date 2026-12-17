@@ -18,7 +18,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { NewUserDialog, ResetPasswordButton, ShowTempPasswordButton } from "@/app/(app)/settings/settings-forms";
 import { PresenceLabel } from "@/components/app/presence";
-import { DeactivateDialog, DisciplinaryDialog, UnjustifiedDialog } from "@/components/app/employee-actions";
+import { DeactivateDialog, DeleteEmployeeDialog, DisciplinaryDialog, UnjustifiedDialog } from "@/components/app/employee-actions";
 import { absenceTone, positionLabel, requestTone, statusTone } from "@/components/app/labels";
 import { reactivate } from "@/server/controllers/employees";
 import { removeUnjustifiedAction } from "@/server/controllers/discipline";
@@ -72,6 +72,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           </>}
           {admin && e.status === "LEFT" && <ActionDialog label={t("employees.reactivate")} title={t("employees.reactivate")} description={t("employees.reactivateHint")}
             action={reactivate} hidden={{ id: e.id }} confirmLabel={t("employees.reactivate")} />}
+          {admin && account?.id !== user.id && <DeleteEmployeeDialog id={e.id} matricule={e.matricule} name={`${e.firstName} ${e.lastName}`} />}
         </>} />
 
       <div className="grid gap-6 lg:grid-cols-3">
