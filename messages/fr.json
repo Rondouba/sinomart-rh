@@ -61,7 +61,8 @@
     "back": "Retour",
     "seeAll": "Tout voir",
     "name": "Nom",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "actions": "Actions"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -558,7 +559,16 @@
     "accessNewPasswordHint": "L'ancien mot de passe ne fonctionnera plus ; la personne en choisira un nouveau à la connexion.",
     "accessCreate": "Créer l'accès",
     "accountWithoutRecord": "Compte sans fiche",
-    "tempTitlePlain": "Mot de passe provisoire"
+    "tempTitlePlain": "Mot de passe provisoire",
+    "accountsCount": "{count, plural, one {# compte} other {# comptes}}",
+    "accountActions": "Actions pour {name}",
+    "accessEdit": "Modifier l'accès",
+    "accessEditTitle": "Accès de {name}",
+    "accountWithoutRecordLink": "La personne n'a pas de fiche employé ? Créer un compte sans fiche",
+    "deleteAccount": "Supprimer le compte",
+    "deleteAccountTitle": "Supprimer le compte de {name}",
+    "deleteAccountHint": "La personne ne pourra plus se connecter. Sa fiche employé est conservée et apparaîtra « Sans accès » : vous pourrez lui recréer un accès avec « Nouveau compte ».",
+    "deleteAccountHintNoRecord": "Ce compte n'a pas de fiche employé. La personne ne pourra plus se connecter ; ses messages restent lisibles par leurs destinataires."
   },
   "audit": {
     "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.",
@@ -680,7 +690,8 @@
     "conversationDeleted": "Conversation supprimée de votre liste.",
     "employeeDeleted": "Fiche supprimée.",
     "teamDeleted": "Équipe supprimée.",
-    "accessUpdated": "Accès mis à jour."
+    "accessUpdated": "Accès mis à jour.",
+    "accountDeleted": "Compte supprimé."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",

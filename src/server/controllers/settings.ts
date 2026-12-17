@@ -7,7 +7,7 @@ import { db, schema } from "@/server/db";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { isoDate, reqText, uuid } from "@/server/validation";
 import { audit } from "@/server/services/audit";
-import { createMissingAccounts, pendingAccessList, revealTempPassword, createUser, grantAccess, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
+import { createMissingAccounts, pendingAccessList, revealTempPassword, createUser, deleteAccount, grantAccess, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
 import { DEFAULT_SETTINGS } from "@/server/services/settings";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
@@ -38,6 +38,15 @@ export async function saveAccess(_: ActionResult | null, fd: FormData): Promise<
     }).parse({ employeeId: fd.get("employeeId") ?? "", role: fd.get("role"), email: fd.get("email") ?? "", newPassword: fd.get("newPassword") === "on" });
     const r = await grantAccess(user, v);
     return { ok: true, message: r.created ? "success.accountCreated" : "success.accessUpdated", data: r };
+  });
+}
+
+/** Supprime l'accès d'une personne ; sa fiche employé, s'il y en a une, est conservée. */
+export async function removeAccount(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    await deleteAccount(user, uuid.parse(fd.get("id")));
+    return { ok: true, message: "success.accountDeleted" };
   });
 }
 

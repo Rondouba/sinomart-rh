@@ -61,7 +61,8 @@
     "back": "Back",
     "seeAll": "See all",
     "name": "Name",
-    "delete": "Delete"
+    "delete": "Delete",
+    "actions": "Actions"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -558,7 +559,16 @@
     "accessNewPasswordHint": "The old password will stop working; the person will choose a new one at sign-in.",
     "accessCreate": "Create access",
     "accountWithoutRecord": "Account without record",
-    "tempTitlePlain": "Temporary password"
+    "tempTitlePlain": "Temporary password",
+    "accountsCount": "{count, plural, one {# account} other {# accounts}}",
+    "accountActions": "Actions for {name}",
+    "accessEdit": "Edit access",
+    "accessEditTitle": "Access for {name}",
+    "accountWithoutRecordLink": "No employee record? Create an account without one",
+    "deleteAccount": "Delete account",
+    "deleteAccountTitle": "Delete the account of {name}",
+    "deleteAccountHint": "The person will no longer be able to sign in. Their employee record is kept and will show “No access”: you can give them access again with “New account”.",
+    "deleteAccountHintNoRecord": "This account has no employee record. The person will no longer be able to sign in; their messages stay readable by their recipients."
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -680,7 +690,8 @@
     "conversationDeleted": "Conversation removed from your list.",
     "employeeDeleted": "Record deleted.",
     "teamDeleted": "Team deleted.",
-    "accessUpdated": "Access updated."
+    "accessUpdated": "Access updated.",
+    "accountDeleted": "Account deleted."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",

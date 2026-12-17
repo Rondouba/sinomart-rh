@@ -9,14 +9,16 @@ import type { ActionResult } from "@/server/controllers/result";
 type Action = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
 /** Bouton + fenêtre de confirmation qui appelle une action serveur (RG : confirmation des opérations sensibles). */
-export function ActionDialog({ label, title, description, action, hidden, confirmLabel, variant = "secondary", confirmVariant = "primary", size = "sm", reason, icon }: {
+export function ActionDialog({ label, title, description, action, hidden, confirmLabel, variant = "secondary", confirmVariant = "primary", size = "sm", reason, icon, triggerClassName }: {
   label: string; title: string; description?: string; action: Action; hidden: Record<string, string>;
   confirmLabel: string; variant?: ButtonVariant; confirmVariant?: ButtonVariant; size?: ButtonSize;
   reason?: { label: string; required?: boolean }; icon?: React.ReactNode;
+  /** Classe du bouton déclencheur à la place du style de bouton (ex. entrée d'un menu déroulant). */
+  triggerClassName?: string;
 }) {
   return (
     <Dialog size="sm" title={title} description={description}
-      trigger={(open) => <button type="button" onClick={open} className={buttonClass(variant, size)} aria-label={label || title} title={label ? undefined : title}>{icon}{label}</button>}>
+      trigger={(open) => <button type="button" onClick={open} className={triggerClassName ?? buttonClass(variant, size)} aria-label={label || title} title={label ? undefined : title}>{icon}{label}</button>}>
       <Body action={action} hidden={hidden} confirmLabel={confirmLabel} confirmVariant={confirmVariant} reason={reason} />
     </Dialog>
   );

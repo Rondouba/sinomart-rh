@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Copy, Eye, KeyRound, Search, UserPlus } from "lucide-react";
+import { Check, Copy, Eye, KeyRound, Search, UserCog, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
@@ -34,21 +34,29 @@ function TempPassword({ password, login, name }: { password: string; login?: str
  * on choisit son rôle ; l'identifiant (le matricule) et le mot de passe provisoire sont donnés par l'application.
  * Si la personne a déjà un accès, le même formulaire change son rôle, son e-mail ou son mot de passe.
  */
-export function AccessDialog({ people, dg }: { people: AccessCandidate[]; dg: boolean }) {
+export function AccessDialog({ people, dg, preset, triggerClassName }: {
+  people: AccessCandidate[]; dg: boolean;
+  /** Depuis une ligne du tableau des comptes : l'accès de cette personne, sans recherche. */
+  preset?: AccessCandidate; triggerClassName?: string;
+}) {
   const t = useTranslations("settings");
   return (
-    <Dialog title={t("accessTitle")} description={t("accessHint")}
-      trigger={(open) => <button type="button" onClick={open} className={buttonClass("primary")}><UserPlus className="h-4 w-4" />{t("accessButton")}</button>}>
-      <AccessBody people={people} dg={dg} />
+    <Dialog title={preset ? t("accessEditTitle", { name: `${preset.firstName} ${preset.lastName}` }) : t("newAccount")} description={preset ? undefined : t("accessHint")}
+      trigger={(open) => preset
+        ? <button type="button" onClick={open} className={triggerClassName}><UserCog className="h-4 w-4" />{t("accessEdit")}</button>
+        : <button type="button" onClick={open} className={buttonClass("primary")}><UserPlus className="h-4 w-4" />{t("newAccount")}</button>}>
+      <AccessBody people={preset ? [preset] : people} dg={dg} preset={preset} />
     </Dialog>
   );
 }
-function AccessBody({ people, dg }: { people: AccessCandidate[]; dg: boolean }) {
+function AccessBody({ people, dg, preset }: { people: AccessCandidate[]; dg: boolean; preset?: AccessCandidate }) {
   const t = useTranslations();
   const { close } = useDialog();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<AccessCandidate | null>(null);
-  const [role, setRole] = useState("EMPLOYE");
+  const [selected, setSelected] = useState<AccessCandidate | null>(preset ?? null);
+  const [role, setRole] = useState<string>(preset?.userRole ?? "EMPLOYE");
+  // Compte sans fiche employé (direction, prestataire) : même fenêtre, réservé au directeur général.
+  const [withoutRecord, setWithoutRecord] = useState(false);
   const [result, setResult] = useState<{ password: string; login: string; name: string } | null>(null);
   const found = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,13 +64,14 @@ function AccessBody({ people, dg }: { people: AccessCandidate[]; dg: boolean }) 
     return list.slice(0, 80);
   }, [people, query]);
   if (result) return <TempPassword password={result.password} login={result.login} name={result.name} />;
+  if (withoutRecord) return <NewUserBody employees={[]} dg={dg} />;
   const pick = (p: AccessCandidate) => { setSelected(p); setRole(p.userRole ?? (p.isLeader ? "CHEF_EQUIPE" : "EMPLOYE")); };
   // Un responsable du personnel ne peut ni créer ni modifier un compte de directeur (et inversement selon les règles du serveur).
   const roleLocked = Boolean(selected?.userRole && !dg && (selected.userRole === "DIRECTEUR_GENERAL" || selected.userRole === "RESP_PERSONNEL"));
   return (
     <ActionForm action={saveAccess as never} className="flex flex-col gap-4"
       onSuccess={(r) => { const d = r.data as { password: string | null; login: string }; if (d.password && selected) setResult({ password: d.password, login: d.login, name: `${selected.firstName} ${selected.lastName}` }); else close(); }}>
-      <div className="space-y-2">
+      {!preset && <div className="space-y-2">
         <label htmlFor="access-search" className="text-sm font-medium">{t("settings.accessWho")}<span className="text-danger"> *</span></label>
         <div className="relative">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -91,7 +100,12 @@ function AccessBody({ people, dg }: { people: AccessCandidate[]; dg: boolean }) 
             );
           })}
         </ul>
-      </div>
+        {dg && (
+          <button type="button" onClick={() => setWithoutRecord(true)} className="text-sm font-medium text-primary-soft-fg underline-offset-2 hover:underline">
+            {t("settings.accountWithoutRecordLink")}
+          </button>
+        )}
+      </div>}
 
       {selected && (
         <div className="space-y-4 rounded-lg border border-border bg-surface-2/50 p-3">
@@ -174,11 +188,11 @@ function NewUserBody({ employees, dg, fixedEmployee }: { employees: { id: string
   );
 }
 
-export function ResetPasswordButton({ id, name }: { id: string; name: string }) {
+export function ResetPasswordButton({ id, name, triggerClassName }: { id: string; name: string; triggerClassName?: string }) {
   const t = useTranslations();
   return (
     <Dialog title={t("settings.resetTitle", { name })} description={t("settings.resetHint")} size="sm"
-      trigger={(open) => <button type="button" onClick={open} className={buttonClass("ghost", "sm")}><KeyRound className="h-4 w-4" />{t("settings.reset")}</button>}>
+      trigger={(open) => <button type="button" onClick={open} className={triggerClassName ?? buttonClass("ghost", "sm")}><KeyRound className="h-4 w-4" />{t("settings.reset")}</button>}>
       <ResetBody id={id} />
     </Dialog>
   );
@@ -356,11 +370,11 @@ function PendingBody() {
 }
 
 /** Mot de passe provisoire d'un compte, tant que la personne ne l'a pas changé. */
-export function ShowTempPasswordButton({ id, name }: { id: string; name: string }) {
+export function ShowTempPasswordButton({ id, name, triggerClassName }: { id: string; name: string; triggerClassName?: string }) {
   const t = useTranslations();
   return (
     <Dialog size="sm" title={t("settings.tempTitle", { name })} description={t("settings.tempHint")}
-      trigger={(open) => <button type="button" onClick={open} className={buttonClass("ghost", "sm")}><Eye className="h-4 w-4" />{t("settings.tempShow")}</button>}>
+      trigger={(open) => <button type="button" onClick={open} className={triggerClassName ?? buttonClass("ghost", "sm")}><Eye className="h-4 w-4" />{t("settings.tempShow")}</button>}>
       <TempBody id={id} />
     </Dialog>
   );

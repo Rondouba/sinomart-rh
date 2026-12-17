@@ -61,7 +61,8 @@
     "back": "Volver",
     "seeAll": "Ver todo",
     "name": "Nombre",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "actions": "Acciones"
   },
   "nav": {
     "dashboard": "Panel",
@@ -558,7 +559,16 @@
     "accessNewPasswordHint": "La contraseña anterior dejará de funcionar; la persona elegirá una nueva al iniciar sesión.",
     "accessCreate": "Crear acceso",
     "accountWithoutRecord": "Cuenta sin ficha",
-    "tempTitlePlain": "Contraseña provisional"
+    "tempTitlePlain": "Contraseña provisional",
+    "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}",
+    "accountActions": "Acciones para {name}",
+    "accessEdit": "Modificar acceso",
+    "accessEditTitle": "Acceso de {name}",
+    "accountWithoutRecordLink": "¿La persona no tiene ficha? Crear una cuenta sin ficha",
+    "deleteAccount": "Eliminar cuenta",
+    "deleteAccountTitle": "Eliminar la cuenta de {name}",
+    "deleteAccountHint": "La persona ya no podrá iniciar sesión. Su ficha se conserva y aparecerá «Sin acceso»: podrá volver a darle acceso con «Nueva cuenta».",
+    "deleteAccountHintNoRecord": "Esta cuenta no tiene ficha. La persona ya no podrá iniciar sesión; sus mensajes siguen legibles para los destinatarios."
   },
   "audit": {
     "subtitle": "Operaciones registradas automáticamente; este registro no se puede modificar.",
@@ -680,7 +690,8 @@
     "conversationDeleted": "Conversación eliminada de su lista.",
     "employeeDeleted": "Ficha eliminada.",
     "teamDeleted": "Equipo eliminado.",
-    "accessUpdated": "Acceso actualizado."
+    "accessUpdated": "Acceso actualizado.",
+    "accountDeleted": "Cuenta eliminada."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",

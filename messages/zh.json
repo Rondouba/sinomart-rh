@@ -61,7 +61,8 @@
     "back": "返回",
     "seeAll": "查看全部",
     "name": "名称",
-    "delete": "删除"
+    "delete": "删除",
+    "actions": "操作"
   },
   "nav": {
     "dashboard": "首页",
@@ -558,7 +559,16 @@
     "accessNewPasswordHint": "原密码将失效，本人登录时需设置新密码。",
     "accessCreate": "创建权限",
     "accountWithoutRecord": "无档案账户",
-    "tempTitlePlain": "临时密码"
+    "tempTitlePlain": "临时密码",
+    "accountsCount": "共 {count} 个账户",
+    "accountActions": "{name} 的操作",
+    "accessEdit": "修改权限",
+    "accessEditTitle": "{name} 的登录权限",
+    "accountWithoutRecordLink": "没有员工档案？创建无档案账户",
+    "deleteAccount": "删除账户",
+    "deleteAccountTitle": "删除 {name} 的账户",
+    "deleteAccountHint": "该人员将无法登录。其员工档案保留并显示为“无权限”，可通过“新建账户”重新开通。",
+    "deleteAccountHintNoRecord": "该账户没有员工档案。此人将无法登录，其消息仍对收件人可见。"
   },
   "audit": {
     "subtitle": "自动记录的操作，此日志不可修改。",
@@ -680,7 +690,8 @@
     "conversationDeleted": "已从你的列表中删除该对话。",
     "employeeDeleted": "档案已删除。",
     "teamDeleted": "班组已删除。",
-    "accessUpdated": "权限已更新。"
+    "accessUpdated": "权限已更新。",
+    "accountDeleted": "账户已删除。"
   },
   "errors": {
     "unexpected": "发生意外错误，请重试。",

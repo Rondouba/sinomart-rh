@@ -193,6 +193,34 @@ export async function setUserActive(actor: CurrentUser, userId: string, active: 
   });
 }
 
+/**
+ * Supprime un compte (l'accès à l'application) sans toucher à la fiche employé : la personne apparaît alors
+ * « sans accès » et peut en recevoir un nouveau. Le compte est gardé anonymisé pour que les messages et le
+ * journal d'audit restent lisibles, mais il n'est plus listé et ne peut plus se connecter.
+ */
+export async function deleteAccount(actor: CurrentUser, userId: string) {
+  const [u] = await db.select().from(schema.users).where(and(eq(schema.users.id, userId), isNull(schema.users.deletedAt)));
+  if (!u) throw new AppError("errors.notFound");
+  assertCanManage(actor, u.role, u.id);
+  await db.transaction(async (tx) => {
+    if (u.isActive && (u.role === "DIRECTEUR_GENERAL" || u.role === "RESP_PERSONNEL")) {
+      const admins = await tx.select({ id: schema.users.id }).from(schema.users)
+        .where(and(inArray(schema.users.role, ["DIRECTEUR_GENERAL", "RESP_PERSONNEL"]), eq(schema.users.isActive, true))).for("update");
+      if (admins.filter((a) => a.id !== u.id).length < 1) throw new AppError("errors.lastAdmin");
+    }
+    await tx.update(schema.users).set({
+      isActive: false, employeeId: null, deletedAt: new Date(), updatedAt: new Date(),
+      email: `supprime-${u.id}@supprime.sinomart.td`, tempPasswordEnc: null, mustChangePassword: false,
+    }).where(eq(schema.users.id, u.id));
+    await tx.delete(schema.sessions).where(eq(schema.sessions.userId, u.id));
+    await tx.delete(schema.notifications).where(eq(schema.notifications.userId, u.id));
+    await tx.update(schema.passwordResetRequests).set({ handledAt: new Date(), handledBy: actor.id })
+      .where(and(eq(schema.passwordResetRequests.userId, u.id), isNull(schema.passwordResetRequests.handledAt)));
+    await audit(tx, actor, { action: "user.delete", entity: "user", entityId: u.id, employeeId: u.employeeId,
+      before: { role: u.role, displayName: u.displayName, employeeId: u.employeeId } });
+  });
+}
+
 export async function pendingResets() {
   return db.select({ id: schema.passwordResetRequests.id, email: schema.passwordResetRequests.email, userId: schema.passwordResetRequests.userId,
     createdAt: schema.passwordResetRequests.createdAt, displayName: schema.users.displayName, role: schema.users.role })

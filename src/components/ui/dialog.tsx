@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -16,16 +17,18 @@ export function Dialog({ trigger, title, description, children, size = "md", def
   const [open, setOpen] = useState(defaultOpen);
   const t = useTranslations("common");
   const titleId = useId();
+  // La fenêtre est rendue à la racine de la page : un déclencheur placé dans un menu déroulant
+  // (qui se referme au clic) ne la masque pas avec lui.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.body), []);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, host]);
   const close = () => setOpen(false);
-  return (
-    <>
-      {trigger(() => setOpen(true))}
+  const dialog = (
       <dialog ref={ref} onClose={close} onCancel={close} aria-labelledby={titleId}
         className={cn("m-auto w-[calc(100%-2rem)] rounded-lg border border-border bg-surface p-0 text-start text-fg shadow-[0_16px_48px_rgb(0_0_0/0.22)]",
           { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" }[size])}>
@@ -44,6 +47,11 @@ export function Dialog({ trigger, title, description, children, size = "md", def
           </Ctx.Provider>
         )}
       </dialog>
+  );
+  return (
+    <>
+      {trigger(() => setOpen(true))}
+      {host && createPortal(dialog, host)}
     </>
   );
 }

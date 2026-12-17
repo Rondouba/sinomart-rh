@@ -1,6 +1,6 @@
 import { and, asc, isNull, ne, sql } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
-import { KeyRound, Trash2, CalendarPlus } from "lucide-react";
+import { Ban, CalendarPlus, CircleCheck, KeyRound, Trash2 } from "lucide-react";
 import { db, schema } from "@/server/db";
 import { isAdmin, requireAdminPage } from "@/server/auth/rbac";
 import { accessCandidates, demoCount, listUsers, pendingResets, recentLogins } from "@/server/services/users";
@@ -13,8 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { PresenceDot } from "@/components/app/presence";
-import { AccessDialog, BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewPositionForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
-import { deleteHoliday, purgeDemoAction, toggleUser } from "@/server/controllers/settings";
+import { AccessDialog, BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewPositionForm, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
+import { deleteHoliday, purgeDemoAction, removeAccount, toggleUser } from "@/server/controllers/settings";
+import { Menu, MenuSeparator } from "@/components/ui/menu";
+import { menuItemClass } from "@/components/ui/menu-item";
 import { positionLabel } from "@/components/app/labels";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 
@@ -30,12 +32,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const dg = isAdmin(user.role);
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "accounts";
-  const resets = await pendingResets();
+  const [resets, demo] = await Promise.all([pendingResets(), demoCount()]);
+  // L'onglet « Démonstration » disparaît une fois les données d'essai supprimées.
+  const tabs = TABS.filter((k) => k !== "demo" || demo > 0 || tab === "demo");
   return (
     <>
       <PageHeader title={t("nav.settings")} description={t("settings.subtitle")} />
       <Card>
-        <div className="px-3 pt-1"><Tabs label={t("common.tabs")} active={tab} items={TABS.map((k) => ({ key: k, label: t(`settings.tab.${k}`), href: `/settings?tab=${k}`, count: k === "resets" ? resets.length : undefined }))} /></div>
+        <div className="px-3 pt-1"><Tabs label={t("common.tabs")} active={tab} items={tabs.map((k) => ({ key: k, label: t(`settings.tab.${k}`), href: `/settings?tab=${k}`, count: k === "resets" ? resets.length : undefined }))} /></div>
         {tab === "accounts" && await Accounts(user.id, dg)}
         {tab === "resets" && (resets.length === 0 ? <Empty icon={KeyRound} title={t("settings.noResets")} /> : (
           <Table><thead><tr><Th>{t("common.user")}</Th><Th>{t("settings.email")}</Th><Th>{t("common.date")}</Th><Th /></tr></thead>
@@ -64,41 +68,62 @@ async function Accounts(selfId: string, dg: boolean) {
     accessCandidates(),
   ]);
   const now = new Date();
+  const pending = users.filter((u) => u.hasTemp && u.mustChangePassword && u.isActive && u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE")).length;
+  const byEmployee = new Map(people.map((p) => [p.id, p]));
   return (
     <>
-      <div className="flex flex-wrap justify-end gap-2 border-b border-border p-4">
-        <PendingAccessDialog count={users.filter((u) => u.hasTemp && u.mustChangePassword && u.isActive && u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE")).length} />
-        <BulkAccessDialog missing={emps.length} />
-        {/* Compte sans fiche employé (direction, prestataire) : réservé au directeur général. */}
-        {dg && <NewUserDialog employees={[]} dg={dg} variant="secondary" label={t("settings.accountWithoutRecord")} />}
-        <AccessDialog people={people} dg={dg} />
+      {/* « Nouveau compte » en premier ; les deux autres boutons n'apparaissent que s'il y a quelque chose à faire. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
+        <p className="text-sm text-muted">{t("settings.accountsCount", { count: users.length })}</p>
+        <div className="flex flex-wrap gap-2">
+          {pending > 0 && <PendingAccessDialog count={pending} />}
+          {emps.length > 0 && <BulkAccessDialog missing={emps.length} />}
+          <AccessDialog people={people} dg={dg} />
+        </div>
       </div>
       <Table>
-        <thead><tr><Th>{t("common.user")}</Th><Th>{t("common.role")}</Th><Th>{t("common.team")}</Th><Th>{t("settings.lastLogin")}</Th><Th>{t("common.status")}</Th><Th /></tr></thead>
+        <thead><tr>
+          <Th>{t("common.user")}</Th>
+          <Th className="hidden sm:table-cell">{t("common.role")}</Th>
+          <Th className="hidden lg:table-cell">{t("common.team")}</Th>
+          <Th className="hidden xl:table-cell">{t("settings.lastLogin")}</Th>
+          <Th>{t("common.status")}</Th>
+          <Th><span className="sr-only">{t("common.actions")}</span></Th>
+        </tr></thead>
         <tbody>{users.map((u) => {
           const manageable = u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE");
+          const locked = Boolean(u.lockedUntil && u.lockedUntil > now);
+          // Un seul état, le plus utile : désactivé, bloqué, mot de passe provisoire, sinon actif.
+          const status = !u.isActive ? { tone: "neutral" as const, label: t("common.inactive") }
+            : locked ? { tone: "danger" as const, label: t("settings.locked") }
+            : u.mustChangePassword ? { tone: "warning" as const, label: t("settings.mustChange") }
+            : { tone: "success" as const, label: t("common.active") };
+          const candidate = u.employeeId ? byEmployee.get(u.employeeId) : undefined;
           return (
             <Tr key={u.id}>
               <Td>
                 <span className="flex items-center gap-2 font-medium"><PresenceDot lastSeenAt={u.lastSeenAt} status={u.presenceStatus} />{u.displayName}</span>
                 <span className="block text-xs text-muted">{t("settings.login")} : <span className="font-mono">{u.matricule ?? u.email}</span></span>
+                <span className="mt-1 block text-xs text-muted sm:hidden">{t(`roles.${u.role}`)}{u.teamName ? ` · ${u.teamName}` : ""}</span>
               </Td>
-              <Td><Badge tone={u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE" ? "neutral" : "primary"}>{t(`roles.${u.role}`)}</Badge></Td>
-              <Td>{u.teamName ?? <span className="text-muted">—</span>}</Td>
-              <Td className="tabular text-muted">{fmtDateTime(u.lastLoginAt)}</Td>
-              <Td className="space-x-1 rtl:space-x-reverse">
-                <Badge tone={u.isActive ? "success" : "neutral"}>{u.isActive ? t("common.active") : t("common.inactive")}</Badge>
-                {u.lockedUntil && u.lockedUntil > now && <Badge tone="danger">{t("settings.locked")}</Badge>}
-                {u.mustChangePassword && <Badge tone="warning">{t("settings.mustChange")}</Badge>}
-              </Td>
-              <Td className="text-end">{manageable && (
-                <div className="flex justify-end gap-1">
-                  {u.hasTemp && u.mustChangePassword && <ShowTempPasswordButton id={u.id} name={u.displayName} />}
-                  <ResetPasswordButton id={u.id} name={u.displayName} />
-                  <ActionDialog label={u.isActive ? t("settings.disable") : t("settings.enable")} title={u.isActive ? t("settings.disableTitle", { name: u.displayName }) : t("settings.enableTitle", { name: u.displayName })}
+              <Td className="hidden sm:table-cell"><Badge tone={u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE" ? "neutral" : "primary"}>{t(`roles.${u.role}`)}</Badge></Td>
+              <Td className="hidden lg:table-cell">{u.teamName ?? <span className="text-muted">—</span>}</Td>
+              <Td className="hidden tabular text-muted xl:table-cell">{fmtDateTime(u.lastLoginAt)}</Td>
+              <Td><Badge tone={status.tone} className="whitespace-normal text-center sm:whitespace-nowrap">{status.label}</Badge></Td>
+              <Td className="w-12 text-end">{manageable && (
+                <Menu label={t("settings.accountActions", { name: u.displayName })}>
+                  {candidate && <AccessDialog people={[]} dg={dg} preset={candidate} triggerClassName={menuItemClass()} />}
+                  {u.hasTemp && u.mustChangePassword && u.isActive && <ShowTempPasswordButton id={u.id} name={u.displayName} triggerClassName={menuItemClass()} />}
+                  <ResetPasswordButton id={u.id} name={u.displayName} triggerClassName={menuItemClass()} />
+                  <ActionDialog label={u.isActive ? t("settings.disable") : t("settings.enable")} icon={u.isActive ? <Ban className="h-4 w-4" /> : <CircleCheck className="h-4 w-4" />}
+                    title={u.isActive ? t("settings.disableTitle", { name: u.displayName }) : t("settings.enableTitle", { name: u.displayName })}
                     action={toggleUser} hidden={{ id: u.id, active: String(!u.isActive) }} confirmLabel={u.isActive ? t("settings.disable") : t("settings.enable")}
-                    confirmVariant={u.isActive ? "danger" : "primary"} variant="ghost" size="sm" />
-                </div>
+                    confirmVariant={u.isActive ? "danger" : "primary"} triggerClassName={menuItemClass()} />
+                  <MenuSeparator />
+                  <ActionDialog label={t("settings.deleteAccount")} icon={<Trash2 className="h-4 w-4" />} title={t("settings.deleteAccountTitle", { name: u.displayName })}
+                    description={u.employeeId ? t("settings.deleteAccountHint") : t("settings.deleteAccountHintNoRecord")}
+                    action={removeAccount} hidden={{ id: u.id }} confirmLabel={t("settings.deleteAccount")} confirmVariant="danger" triggerClassName={menuItemClass("danger")} />
+                </Menu>
               )}</Td>
             </Tr>
           );
