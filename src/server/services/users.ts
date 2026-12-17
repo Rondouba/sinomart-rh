@@ -55,6 +55,72 @@ export async function createUser(actor: CurrentUser, input: { email: string; rol
   return temp;
 }
 
+/** Adresse technique d'un compte d'employé : la connexion se fait avec le matricule. */
+export const staffEmail = (matricule: string) => `${matricule.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@personnel.sinomart.td`;
+const isTechnicalEmail = (email: string) => /@(personnel|demo|supprime)\.sinomart\.td$/.test(email);
+
+/** Employés actifs et leur accès éventuel, pour le formulaire « Accès d'un employé » des paramètres. */
+export async function accessCandidates() {
+  const rows = await db.select({
+    id: schema.employees.id, matricule: schema.employees.matricule, firstName: schema.employees.firstName, lastName: schema.employees.lastName,
+    isLeader: sql<boolean>`${schema.employees.role} = 'LEADER'`, team: schema.teams.name,
+    userId: schema.users.id, userRole: schema.users.role, email: schema.users.email, userActive: schema.users.isActive,
+  }).from(schema.employees)
+    .leftJoin(schema.teams, eq(schema.teams.id, schema.employees.teamId))
+    .leftJoin(schema.users, and(eq(schema.users.employeeId, schema.employees.id), isNull(schema.users.deletedAt)))
+    .where(ne(schema.employees.status, "LEFT"))
+    .orderBy(asc(schema.employees.lastName), asc(schema.employees.firstName));
+  return rows.map((r) => ({ ...r, email: r.email && !isTechnicalEmail(r.email) ? r.email : null }));
+}
+export type AccessCandidate = Awaited<ReturnType<typeof accessCandidates>>[number];
+
+/**
+ * Accès d'un employé, créé ou mis à jour depuis un seul formulaire : l'administrateur choisit la personne,
+ * son rôle, et peut indiquer une adresse e-mail (facultative : la connexion se fait avec le matricule).
+ * Un mot de passe provisoire est renvoyé à la création, ou quand l'administrateur en demande un nouveau.
+ */
+export async function grantAccess(actor: CurrentUser, input: { employeeId: string; role: Role; email: string | null; newPassword: boolean }) {
+  assertCanManage(actor, input.role);
+  const [emp] = await db.select().from(schema.employees).where(eq(schema.employees.id, input.employeeId));
+  if (!emp || emp.status === "LEFT") throw new AppError("errors.notFound");
+  const [existing] = await db.select().from(schema.users)
+    .where(and(eq(schema.users.employeeId, emp.id), isNull(schema.users.deletedAt)));
+  const email = input.email ?? (existing && !isTechnicalEmail(existing.email) ? existing.email : staffEmail(emp.matricule));
+  const [taken] = await db.select({ id: schema.users.id }).from(schema.users)
+    .where(and(eq(schema.users.email, email), existing ? ne(schema.users.id, existing.id) : undefined));
+  if (taken) throw new AppError("errors.emailTaken");
+
+  if (!existing) {
+    const temp = temporaryPassword();
+    const [row] = await db.insert(schema.users).values({
+      email, role: input.role, employeeId: emp.id, displayName: `${emp.firstName} ${emp.lastName}`,
+      passwordHash: await hashPassword(temp), mustChangePassword: true, tempPasswordEnc: seal(temp),
+    }).returning({ id: schema.users.id });
+    await audit(db, actor, { action: "user.create", entity: "user", entityId: row.id, employeeId: emp.id, after: { role: input.role, employeeId: emp.id } });
+    return { created: true, password: temp, login: emp.matricule };
+  }
+
+  assertCanManage(actor, existing.role, existing.id);
+  const temp = input.newPassword ? temporaryPassword() : null;
+  await db.transaction(async (tx) => {
+    const wasAdmin = existing.isActive && (existing.role === "DIRECTEUR_GENERAL" || existing.role === "RESP_PERSONNEL");
+    if (wasAdmin && input.role !== "DIRECTEUR_GENERAL" && input.role !== "RESP_PERSONNEL") {
+      const admins = await tx.select({ id: schema.users.id }).from(schema.users)
+        .where(and(inArray(schema.users.role, ["DIRECTEUR_GENERAL", "RESP_PERSONNEL"]), eq(schema.users.isActive, true))).for("update");
+      if (admins.filter((a) => a.id !== existing.id).length < 1) throw new AppError("errors.lastAdmin");
+    }
+    await tx.update(schema.users).set({
+      role: input.role, email, updatedAt: new Date(),
+      ...(temp ? { passwordHash: await hashPassword(temp), mustChangePassword: true, tempPasswordEnc: seal(temp), failedAttempts: 0, lockedUntil: null } : {}),
+    }).where(eq(schema.users.id, existing.id));
+    // Un changement de rôle ou de mot de passe referme les sessions ouvertes : les droits suivent tout de suite.
+    if (temp || existing.role !== input.role) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, existing.id));
+    await audit(tx, actor, { action: "user.update", entity: "user", entityId: existing.id, employeeId: emp.id,
+      before: { role: existing.role }, after: { role: input.role, emailChanged: email !== existing.email, passwordReset: Boolean(temp) } });
+  });
+  return { created: false, password: temp, login: emp.matricule };
+}
+
 export type CreatedAccess = { matricule: string; name: string; team: string | null; role: string; login: string; password: string };
 
 /**
@@ -78,7 +144,7 @@ export async function createMissingAccounts(actor: CurrentUser | null, onlyEmplo
     const batch = pending.slice(i, i + 8);
     rows.push(...await Promise.all(batch.map(async (e) => {
       const password = temporaryPassword();
-      const email = `${e.matricule.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@personnel.sinomart.td`;
+      const email = staffEmail(e.matricule);
       return { employeeId: e.id, email, hash: await hashPassword(password), matricule: e.matricule, name: `${e.firstName} ${e.lastName}`,
         team: e.team, role: e.role === "LEADER" ? "CHEF_EQUIPE" : "EMPLOYE", login: e.matricule, password };
     })));

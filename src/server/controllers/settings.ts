@@ -7,7 +7,7 @@ import { db, schema } from "@/server/db";
 import { ADMINS, actor } from "@/server/auth/rbac";
 import { isoDate, reqText, uuid } from "@/server/validation";
 import { audit } from "@/server/services/audit";
-import { createMissingAccounts, pendingAccessList, revealTempPassword, createUser, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
+import { createMissingAccounts, pendingAccessList, revealTempPassword, createUser, grantAccess, purgeDemo, resetUserPassword, setUserActive, type CreatedAccess } from "@/server/services/users";
 import { DEFAULT_SETTINGS } from "@/server/services/settings";
 import { run, str } from "./run";
 import type { ActionResult } from "./result";
@@ -23,6 +23,21 @@ export async function newUser(_: ActionResult | null, fd: FormData): Promise<Act
     }).parse({ email: fd.get("email"), role: fd.get("role"), employeeId: fd.get("employeeId") ?? "", displayName: fd.get("displayName") ?? "" });
     const password = await createUser(user, v);
     return { ok: true, message: "success.accountCreated", data: { password } };
+  });
+}
+
+/** Accès d'un employé : création, ou changement de rôle, d'e-mail ou de mot de passe s'il existe déjà. */
+export async function saveAccess(_: ActionResult | null, fd: FormData): Promise<ActionResult<{ password: string | null; login: string; created: boolean }>> {
+  return run(async () => {
+    const user = await actor(ADMINS);
+    const v = z.object({
+      employeeId: uuid,
+      role: z.enum(["EMPLOYE", "CHEF_EQUIPE", "RESP_PERSONNEL", "DIRECTEUR_GENERAL"]),
+      email: z.union([z.literal(""), z.string().trim().toLowerCase().email("errors.invalidEmail").max(200)]).transform((x) => x || null),
+      newPassword: z.boolean(),
+    }).parse({ employeeId: fd.get("employeeId") ?? "", role: fd.get("role"), email: fd.get("email") ?? "", newPassword: fd.get("newPassword") === "on" });
+    const r = await grantAccess(user, v);
+    return { ok: true, message: r.created ? "success.accountCreated" : "success.accessUpdated", data: r };
   });
 }
 

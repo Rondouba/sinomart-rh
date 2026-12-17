@@ -472,7 +472,7 @@
     "disableTitle": "停用 {name} 的账户",
     "enableTitle": "启用 {name} 的账户",
     "newAccount": "新建账户",
-    "newAccountHint": "临时密码只显示一次。",
+    "newAccountHint": "系统会生成临时密码，本人首次登录时需修改。",
     "linkedEmployee": "关联员工档案",
     "linkedEmployeeHint": "员工和班组长账户必填。",
     "chooseEmployee": "选择员工",
@@ -482,7 +482,7 @@
     "resetTitle": "重置 {name} 的密码",
     "resetHint": "将生成临时密码，已打开的会话会被关闭。",
     "tempTitle": "{name} 的临时密码",
-    "tempText": "请当面交付。此密码不会再次显示，本人首次登录时必须修改。",
+    "tempText": "请连同登录名当面交给本人。在本人首次登录修改前，可在档案中（“查看密码”）再次查看。",
     "copy": "复制",
     "copied": "已复制",
     "done": "完成",
@@ -541,7 +541,24 @@
     "restorePosition": "重新启用",
     "restorePositionTitle": "重新启用岗位 {name}？",
     "deletePositionTitle": "删除岗位 {name}？",
-    "deletePositionHint": "如果仍有员工或班组使用该岗位，它将被停用并保留历史记录。"
+    "deletePositionHint": "如果仍有员工或班组使用该岗位，它将被停用并保留历史记录。",
+    "accessTitle": "员工登录权限",
+    "accessHint": "从员工名单中选择人员，再选择角色。登录名（工号）和临时密码由系统生成。",
+    "accessButton": "员工登录权限",
+    "accessWho": "员工",
+    "accessSearch": "按姓名、工号或班组搜索",
+    "accessNone": "没有匹配的员工。",
+    "accessMissing": "无权限",
+    "accessDisabled": "已停用",
+    "loginIs": "登录名：",
+    "loginHint": "即档案中的工号，本人用它登录。",
+    "emailOptional": "电子邮箱（选填）",
+    "emailOptionalHint": "也可用于登录，并接收审批邮件。没有可留空。",
+    "accessNewPassword": "生成新的临时密码",
+    "accessNewPasswordHint": "原密码将失效，本人登录时需设置新密码。",
+    "accessCreate": "创建权限",
+    "accountWithoutRecord": "无档案账户",
+    "tempTitlePlain": "临时密码"
   },
   "audit": {
     "subtitle": "自动记录的操作，此日志不可修改。",
@@ -662,7 +679,8 @@
     "planningReset": "排班已清空，已按档案重新安排休息日。",
     "conversationDeleted": "已从你的列表中删除该对话。",
     "employeeDeleted": "档案已删除。",
-    "teamDeleted": "班组已删除。"
+    "teamDeleted": "班组已删除。",
+    "accessUpdated": "权限已更新。"
   },
   "errors": {
     "unexpected": "发生意外错误，请重试。",
@@ -742,7 +760,8 @@
     "lastAdmin": "无法操作：至少要保留一名有效的管理员。",
     "confirmMismatch": "输入的工号不一致。",
     "sendFailed": "发送未成功。已填写的内容仍保留，请稍后重试。",
-    "offline": "没有网络连接。已填写的内容仍保留，恢复连接后请重试。"
+    "offline": "没有网络连接。已填写的内容仍保留，恢复连接后请重试。",
+    "emailTaken": "该邮箱已被其他账户使用。"
   },
   "messages": {
     "subtitle": "与同事、班组长或管理层交流。",

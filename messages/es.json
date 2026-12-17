@@ -472,7 +472,7 @@
     "disableTitle": "Desactivar la cuenta de {name}",
     "enableTitle": "Activar la cuenta de {name}",
     "newAccount": "Nueva cuenta",
-    "newAccountHint": "Se mostrará una contraseña temporal una sola vez.",
+    "newAccountHint": "Se crea una contraseña provisional; la persona la cambiará en su primer inicio de sesión.",
     "linkedEmployee": "Expediente de empleado vinculado",
     "linkedEmployeeHint": "Obligatorio para un empleado o un jefe de equipo.",
     "chooseEmployee": "Elegir un empleado",
@@ -482,7 +482,7 @@
     "resetTitle": "Restablecer la contraseña de {name}",
     "resetHint": "Se generará una contraseña temporal; las sesiones abiertas se cerrarán.",
     "tempTitle": "Contraseña provisional de {name}",
-    "tempText": "Entréguela en mano. No volverá a mostrarse; la persona deberá cambiarla en su primer acceso.",
+    "tempText": "Entréguela en mano junto con el identificador. Sigue visible en la ficha («Ver la contraseña») hasta que la persona la cambie en su primer inicio de sesión.",
     "copy": "Copiar",
     "copied": "Copiada",
     "done": "Hecho",
@@ -541,7 +541,24 @@
     "restorePosition": "Reactivar",
     "restorePositionTitle": "¿Reactivar el puesto {name}?",
     "deletePositionTitle": "¿Eliminar el puesto {name}?",
-    "deletePositionHint": "Si aún lo usan empleados o equipos, se desactivará y se conservará su historial."
+    "deletePositionHint": "Si aún lo usan empleados o equipos, se desactivará y se conservará su historial.",
+    "accessTitle": "Acceso de un empleado",
+    "accessHint": "Elija a la persona en la lista del personal y luego su rol. El identificador (matrícula) y la contraseña provisional los genera la aplicación.",
+    "accessButton": "Acceso de un empleado",
+    "accessWho": "Empleado",
+    "accessSearch": "Buscar por nombre, matrícula o equipo",
+    "accessNone": "Ningún empleado coincide.",
+    "accessMissing": "Sin acceso",
+    "accessDisabled": "Acceso desactivado",
+    "loginIs": "Identificador:",
+    "loginHint": "Es la matrícula de la ficha; la persona inicia sesión con ella.",
+    "emailOptional": "Correo (opcional)",
+    "emailOptionalHint": "También sirve para iniciar sesión y recibe los correos de decisiones. Déjelo vacío si la persona no tiene.",
+    "accessNewPassword": "Generar una nueva contraseña provisional",
+    "accessNewPasswordHint": "La contraseña anterior dejará de funcionar; la persona elegirá una nueva al iniciar sesión.",
+    "accessCreate": "Crear acceso",
+    "accountWithoutRecord": "Cuenta sin ficha",
+    "tempTitlePlain": "Contraseña provisional"
   },
   "audit": {
     "subtitle": "Operaciones registradas automáticamente; este registro no se puede modificar.",
@@ -662,7 +679,8 @@
     "planningReset": "Planificación vaciada; se han vuelto a colocar los días de descanso de las fichas.",
     "conversationDeleted": "Conversación eliminada de su lista.",
     "employeeDeleted": "Ficha eliminada.",
-    "teamDeleted": "Equipo eliminado."
+    "teamDeleted": "Equipo eliminado.",
+    "accessUpdated": "Acceso actualizado."
   },
   "errors": {
     "unexpected": "Se ha producido un error inesperado. Inténtelo de nuevo.",
@@ -742,7 +760,8 @@
     "lastAdmin": "No es posible: debe quedar al menos un administrador activo.",
     "confirmMismatch": "La matrícula escrita no coincide.",
     "sendFailed": "El envío no se completó. Sus datos se conservan: vuelva a intentarlo en un momento.",
-    "offline": "Sin conexión a Internet. Sus datos se conservan: vuelva a intentarlo cuando se reconecte."
+    "offline": "Sin conexión a Internet. Sus datos se conservan: vuelva a intentarlo cuando se reconecte.",
+    "emailTaken": "Esta dirección de correo ya la usa otra cuenta."
   },
   "messages": {
     "subtitle": "Converse con sus colegas, su jefe o la dirección.",

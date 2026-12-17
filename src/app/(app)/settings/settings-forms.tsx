@@ -1,22 +1,25 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Eye, KeyRound, UserPlus } from "lucide-react";
+import { Check, Copy, Eye, KeyRound, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { ActionForm, FormField, SubmitButton } from "@/components/ui/action-form";
 import { Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
-import { addPosition, createAllAccess, exportPendingAccess, showTempPassword, newUser, resetPassword, restorePosition, removePosition, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
+import { addPosition, createAllAccess, exportPendingAccess, showTempPassword, newUser, resetPassword, saveAccess, restorePosition, removePosition, saveHoliday, savePosition, saveSettings } from "@/server/controllers/settings";
 import { ActionDialog } from "@/components/ui/action-dialog";
+import { cn } from "@/lib/utils";
+import type { AccessCandidate } from "@/server/services/users";
 
-function TempPassword({ password }: { password: string }) {
+function TempPassword({ password, login, name }: { password: string; login?: string; name?: string }) {
   const t = useTranslations("settings");
   const { close } = useDialog();
   return (
     <div className="space-y-4">
-      <Alert tone="success" title={t("tempTitle")}>{t("tempText")}</Alert>
+      <Alert tone="success" title={name ? t("tempTitle", { name }) : t("tempTitlePlain")}>{t("tempText")}</Alert>
+      {login && <p className="text-sm">{t("loginIs")} <span className="font-mono text-base font-semibold select-all">{login}</span></p>}
       <div className="flex items-center gap-2">
         <code className="flex-1 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-center font-mono text-base tracking-wider select-all">{password}</code>
         <Button variant="secondary" size="icon" aria-label={t("copy")} onClick={async () => { await navigator.clipboard.writeText(password); toast.success(t("copied")); }}><Copy className="h-4 w-4" /></Button>
@@ -26,13 +29,111 @@ function TempPassword({ password }: { password: string }) {
   );
 }
 
-export function NewUserDialog({ employees, dg, fixedEmployee, variant = "primary" }: {
-  employees: { id: string; name: string }[]; dg: boolean;
+/**
+ * Accès d'un employé à l'application, depuis les paramètres : on cherche la personne dans la liste du personnel,
+ * on choisit son rôle ; l'identifiant (le matricule) et le mot de passe provisoire sont donnés par l'application.
+ * Si la personne a déjà un accès, le même formulaire change son rôle, son e-mail ou son mot de passe.
+ */
+export function AccessDialog({ people, dg }: { people: AccessCandidate[]; dg: boolean }) {
+  const t = useTranslations("settings");
+  return (
+    <Dialog title={t("accessTitle")} description={t("accessHint")}
+      trigger={(open) => <button type="button" onClick={open} className={buttonClass("primary")}><UserPlus className="h-4 w-4" />{t("accessButton")}</button>}>
+      <AccessBody people={people} dg={dg} />
+    </Dialog>
+  );
+}
+function AccessBody({ people, dg }: { people: AccessCandidate[]; dg: boolean }) {
+  const t = useTranslations();
+  const { close } = useDialog();
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<AccessCandidate | null>(null);
+  const [role, setRole] = useState("EMPLOYE");
+  const [result, setResult] = useState<{ password: string; login: string; name: string } | null>(null);
+  const found = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q ? people.filter((p) => `${p.lastName} ${p.firstName} ${p.firstName} ${p.matricule} ${p.team ?? ""}`.toLowerCase().includes(q)) : people;
+    return list.slice(0, 80);
+  }, [people, query]);
+  if (result) return <TempPassword password={result.password} login={result.login} name={result.name} />;
+  const pick = (p: AccessCandidate) => { setSelected(p); setRole(p.userRole ?? (p.isLeader ? "CHEF_EQUIPE" : "EMPLOYE")); };
+  // Un responsable du personnel ne peut ni créer ni modifier un compte de directeur (et inversement selon les règles du serveur).
+  const roleLocked = Boolean(selected?.userRole && !dg && (selected.userRole === "DIRECTEUR_GENERAL" || selected.userRole === "RESP_PERSONNEL"));
+  return (
+    <ActionForm action={saveAccess as never} className="flex flex-col gap-4"
+      onSuccess={(r) => { const d = r.data as { password: string | null; login: string }; if (d.password && selected) setResult({ password: d.password, login: d.login, name: `${selected.firstName} ${selected.lastName}` }); else close(); }}>
+      <div className="space-y-2">
+        <label htmlFor="access-search" className="text-sm font-medium">{t("settings.accessWho")}<span className="text-danger"> *</span></label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input id="access-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("settings.accessSearch")} className="ps-9" autoComplete="off" />
+        </div>
+        <ul role="listbox" aria-label={t("settings.accessWho")} className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+          {found.length === 0 && <li className="px-3 py-4 text-center text-sm text-muted">{t("settings.accessNone")}</li>}
+          {found.map((p) => {
+            const on = selected?.id === p.id;
+            return (
+              <li key={p.id} role="option" aria-selected={on}>
+                <button type="button" onClick={() => pick(p)}
+                  className={cn("flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none", on && "bg-primary-soft")}>
+                  <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", on ? "border-primary-solid bg-primary-solid text-primary-fg" : "border-border")}>
+                    {on && <Check className="h-3 w-3" aria-hidden />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{p.lastName} {p.firstName}</span>
+                    <span className="block truncate text-xs text-muted">{p.matricule}{p.team ? ` · ${p.team}` : ""}</span>
+                  </span>
+                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs", p.userId ? (p.userActive ? "bg-surface-2 text-muted" : "bg-danger-soft text-danger") : "bg-warning-soft text-warning")}>
+                    {p.userId ? (p.userActive ? t(`roles.${p.userRole}`) : t("settings.accessDisabled")) : t("settings.accessMissing")}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {selected && (
+        <div className="space-y-4 rounded-lg border border-border bg-surface-2/50 p-3">
+          <input type="hidden" name="employeeId" value={selected.id} />
+          <p className="text-sm">{t("settings.loginIs")} <span className="font-mono text-base font-semibold">{selected.matricule}</span>
+            <span className="block text-xs text-muted">{t("settings.loginHint")}</span></p>
+          <FormField name="role" label={t("common.role")} required>
+            <Select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)} disabled={roleLocked}>
+              <option value="EMPLOYE">{t("roles.EMPLOYE")}</option>
+              <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>
+              {(dg || role === "RESP_PERSONNEL") && <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>}
+              {(dg || role === "DIRECTEUR_GENERAL") && <option value="DIRECTEUR_GENERAL">{t("roles.DIRECTEUR_GENERAL")}</option>}
+            </Select>
+          </FormField>
+          {roleLocked && <input type="hidden" name="role" value={role} />}
+          <FormField name="email" label={t("settings.emailOptional")} hint={t("settings.emailOptionalHint")}>
+            <Input key={selected.id} id="email" name="email" type="email" autoComplete="off" defaultValue={selected.email ?? ""} />
+          </FormField>
+          {selected.userId && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="newPassword" className="mt-0.5 h-4 w-4 accent-[var(--color-primary-solid)]" />
+              <span>{t("settings.accessNewPassword")}<span className="block text-xs text-muted">{t("settings.accessNewPasswordHint")}</span></span>
+            </label>
+          )}
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
+        <SubmitButton disabled={!selected}>{selected?.userId ? t("common.save") : t("settings.accessCreate")}</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}
+
+export function NewUserDialog({ employees, dg, fixedEmployee, variant = "primary", label: customLabel }: {
+  employees: { id: string; name: string }[]; dg: boolean; label?: string;
   /** Depuis la fiche d'un employé : le compte est créé pour lui, sans choix de fiche. */
   fixedEmployee?: { id: string; name: string; isLeader: boolean }; variant?: "primary" | "secondary";
 }) {
   const t = useTranslations();
-  const label = fixedEmployee ? t("settings.createAccess") : t("settings.newAccount");
+  const label = customLabel ?? (fixedEmployee ? t("settings.createAccess") : t("settings.newAccount"));
   return (
     <Dialog title={fixedEmployee ? t("settings.createAccessFor", { name: fixedEmployee.name }) : t("settings.newAccount")} description={t("settings.newAccountHint")}
       trigger={(open) => <button type="button" onClick={open} className={buttonClass(variant)}><UserPlus className="h-4 w-4" />{label}</button>}>
@@ -44,20 +145,21 @@ function NewUserBody({ employees, dg, fixedEmployee }: { employees: { id: string
   const t = useTranslations();
   const { close } = useDialog();
   const [pwd, setPwd] = useState<string | null>(null);
-  const [role, setRole] = useState(fixedEmployee?.isLeader ? "CHEF_EQUIPE" : "EMPLOYE");
+  // Sans liste d'employés (compte de direction sans fiche), seuls les rôles d'administration sont proposés.
+  const [role, setRole] = useState(fixedEmployee?.isLeader ? "CHEF_EQUIPE" : !fixedEmployee && employees.length === 0 ? "RESP_PERSONNEL" : "EMPLOYE");
   const staff = role === "CHEF_EQUIPE" || role === "EMPLOYE";
   if (pwd) return <TempPassword password={pwd} />;
   return (
     <ActionForm action={newUser as never} onSuccess={(r) => setPwd((r.data as { password: string }).password)} className="flex flex-col gap-4">
       <FormField name="role" label={t("common.role")} required>
         <Select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="EMPLOYE">{t("roles.EMPLOYE")}</option>
-          <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>
+          {(fixedEmployee || employees.length > 0) && <option value="EMPLOYE">{t("roles.EMPLOYE")}</option>}
+          {(fixedEmployee || employees.length > 0) && <option value="CHEF_EQUIPE">{t("roles.CHEF_EQUIPE")}</option>}
           {dg && <option value="RESP_PERSONNEL">{t("roles.RESP_PERSONNEL")}</option>}
           {dg && <option value="DIRECTEUR_GENERAL">{t("roles.DIRECTEUR_GENERAL")}</option>}
         </Select>
       </FormField>
-      {fixedEmployee ? <input type="hidden" name="employeeId" value={fixedEmployee.id} /> : (
+      {fixedEmployee ? <input type="hidden" name="employeeId" value={fixedEmployee.id} /> : employees.length === 0 ? null : (
         <FormField name="employeeId" label={t("settings.linkedEmployee")} required={staff} hint={t("settings.linkedEmployeeHint")}>
           <Select id="employeeId" name="employeeId" defaultValue="">
             <option value="">{staff ? t("settings.chooseEmployee") : t("settings.noEmployee")}</option>

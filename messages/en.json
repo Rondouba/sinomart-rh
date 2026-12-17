@@ -472,7 +472,7 @@
     "disableTitle": "Disable {name}'s account",
     "enableTitle": "Enable {name}'s account",
     "newAccount": "New account",
-    "newAccountHint": "A temporary password will be shown only once.",
+    "newAccountHint": "A temporary password is created; the person will replace it at first sign-in.",
     "linkedEmployee": "Linked employee file",
     "linkedEmployeeHint": "Required for an employee or a team leader.",
     "chooseEmployee": "Choose an employee",
@@ -482,7 +482,7 @@
     "resetTitle": "Reset {name}'s password",
     "resetHint": "A temporary password will be generated; open sessions will be closed.",
     "tempTitle": "Temporary password of {name}",
-    "tempText": "Hand it over in person. It will not be shown again; the person must change it at first sign-in.",
+    "tempText": "Hand it over in person with the login. It stays visible on the record (“Show password”) until the person replaces it at first sign-in.",
     "copy": "Copy",
     "copied": "Copied",
     "done": "Done",
@@ -541,7 +541,24 @@
     "restorePosition": "Reactivate",
     "restorePositionTitle": "Reactivate position {name}?",
     "deletePositionTitle": "Delete position {name}?",
-    "deletePositionHint": "If employees or teams still use it, it will be deactivated and its history kept."
+    "deletePositionHint": "If employees or teams still use it, it will be deactivated and its history kept.",
+    "accessTitle": "Employee access",
+    "accessHint": "Pick the person from the staff list, then their role. The login (staff number) and temporary password are provided by the app.",
+    "accessButton": "Employee access",
+    "accessWho": "Employee",
+    "accessSearch": "Search by name, staff number or team",
+    "accessNone": "No employee matches.",
+    "accessMissing": "No access",
+    "accessDisabled": "Access disabled",
+    "loginIs": "Login:",
+    "loginHint": "This is the staff number on the record; the person signs in with it.",
+    "emailOptional": "Email (optional)",
+    "emailOptionalHint": "Can also be used to sign in and receives decision emails. Leave empty if the person has none.",
+    "accessNewPassword": "Generate a new temporary password",
+    "accessNewPasswordHint": "The old password will stop working; the person will choose a new one at sign-in.",
+    "accessCreate": "Create access",
+    "accountWithoutRecord": "Account without record",
+    "tempTitlePlain": "Temporary password"
   },
   "audit": {
     "subtitle": "Operations recorded automatically; this log cannot be modified.",
@@ -662,7 +679,8 @@
     "planningReset": "Schedule cleared; each record's rest day has been placed again.",
     "conversationDeleted": "Conversation removed from your list.",
     "employeeDeleted": "Record deleted.",
-    "teamDeleted": "Team deleted."
+    "teamDeleted": "Team deleted.",
+    "accessUpdated": "Access updated."
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Please try again.",
@@ -742,7 +760,8 @@
     "lastAdmin": "Not possible: at least one administrator must remain active.",
     "confirmMismatch": "The staff number you typed does not match.",
     "sendFailed": "Sending failed. What you entered is kept: try again in a moment.",
-    "offline": "No internet connection. What you entered is kept: try again once you are back online."
+    "offline": "No internet connection. What you entered is kept: try again once you are back online.",
+    "emailTaken": "This email address is already used by another account."
   },
   "messages": {
     "subtitle": "Talk with colleagues, your team leader or management.",

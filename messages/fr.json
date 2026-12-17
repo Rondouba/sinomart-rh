@@ -472,7 +472,7 @@
     "disableTitle": "Désactiver le compte de {name}",
     "enableTitle": "Activer le compte de {name}",
     "newAccount": "Nouveau compte",
-    "newAccountHint": "Un mot de passe temporaire sera affiché une seule fois.",
+    "newAccountHint": "Un mot de passe provisoire est créé ; la personne le remplacera à sa première connexion.",
     "linkedEmployee": "Fiche employé liée",
     "linkedEmployeeHint": "Obligatoire pour un employé ou un chef d'équipe.",
     "chooseEmployee": "Choisir un employé",
@@ -482,7 +482,7 @@
     "resetTitle": "Réinitialiser le mot de passe de {name}",
     "resetHint": "Un mot de passe temporaire sera généré ; les sessions ouvertes seront fermées.",
     "tempTitle": "Mot de passe provisoire de {name}",
-    "tempText": "Remettez-le en main propre. Il ne sera plus affiché ; la personne devra le changer à sa première connexion.",
+    "tempText": "Remettez-le en main propre avec l'identifiant. Il reste visible sur la fiche (« Voir le mot de passe ») jusqu'à ce que la personne le remplace à sa première connexion.",
     "copy": "Copier",
     "copied": "Copié",
     "done": "Terminé",
@@ -541,7 +541,24 @@
     "restorePosition": "Réactiver",
     "restorePositionTitle": "Réactiver le poste {name} ?",
     "deletePositionTitle": "Supprimer le poste {name} ?",
-    "deletePositionHint": "S'il est encore utilisé par des employés ou des équipes, il sera désactivé et son historique conservé."
+    "deletePositionHint": "S'il est encore utilisé par des employés ou des équipes, il sera désactivé et son historique conservé.",
+    "accessTitle": "Accès d'un employé",
+    "accessHint": "Choisissez la personne dans le personnel, puis son rôle. L'identifiant (le matricule) et le mot de passe provisoire sont donnés par l'application.",
+    "accessButton": "Accès d'un employé",
+    "accessWho": "Employé",
+    "accessSearch": "Rechercher par nom, matricule ou équipe",
+    "accessNone": "Aucun employé ne correspond.",
+    "accessMissing": "Sans accès",
+    "accessDisabled": "Accès désactivé",
+    "loginIs": "Identifiant :",
+    "loginHint": "C'est le matricule de la fiche ; la personne se connecte avec lui.",
+    "emailOptional": "E-mail (facultatif)",
+    "emailOptionalHint": "Sert aussi d'identifiant et reçoit les e-mails des décisions. Laissez vide si la personne n'en a pas.",
+    "accessNewPassword": "Générer un nouveau mot de passe provisoire",
+    "accessNewPasswordHint": "L'ancien mot de passe ne fonctionnera plus ; la personne en choisira un nouveau à la connexion.",
+    "accessCreate": "Créer l'accès",
+    "accountWithoutRecord": "Compte sans fiche",
+    "tempTitlePlain": "Mot de passe provisoire"
   },
   "audit": {
     "subtitle": "Opérations enregistrées automatiquement ; ce journal ne peut pas être modifié.",
@@ -662,7 +679,8 @@
     "planningReset": "Planning remis à blanc ; les jours de repos des fiches ont été reposés.",
     "conversationDeleted": "Conversation supprimée de votre liste.",
     "employeeDeleted": "Fiche supprimée.",
-    "teamDeleted": "Équipe supprimée."
+    "teamDeleted": "Équipe supprimée.",
+    "accessUpdated": "Accès mis à jour."
   },
   "errors": {
     "unexpected": "Une erreur inattendue est survenue. Réessayez.",
@@ -742,7 +760,8 @@
     "lastAdmin": "Impossible : il doit rester au moins un administrateur actif.",
     "confirmMismatch": "Le matricule saisi ne correspond pas.",
     "sendFailed": "L'envoi n'a pas abouti. Vos saisies sont conservées : réessayez dans un instant.",
-    "offline": "Pas de connexion Internet. Vos saisies sont conservées : réessayez une fois reconnecté."
+    "offline": "Pas de connexion Internet. Vos saisies sont conservées : réessayez une fois reconnecté.",
+    "emailTaken": "Cette adresse e-mail est déjà utilisée par un autre compte."
   },
   "messages": {
     "subtitle": "Échangez avec vos collègues, votre chef ou la direction.",

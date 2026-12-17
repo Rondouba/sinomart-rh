@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { KeyRound, Trash2, CalendarPlus } from "lucide-react";
 import { db, schema } from "@/server/db";
 import { isAdmin, requireAdminPage } from "@/server/auth/rbac";
-import { demoCount, listUsers, pendingResets, recentLogins } from "@/server/services/users";
+import { accessCandidates, demoCount, listUsers, pendingResets, recentLogins } from "@/server/services/users";
 import { getSettings } from "@/server/services/settings";
 import { listPositions } from "@/server/services/teams";
 import { todayNdjamena } from "@/server/services/rules";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { PresenceDot } from "@/components/app/presence";
-import { BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewPositionForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
+import { AccessDialog, BulkAccessDialog, PendingAccessDialog, ShowTempPasswordButton, HolidayForm, NewPositionForm, NewUserDialog, PositionForm, ResetPasswordButton, SettingsForm } from "./settings-forms";
 import { deleteHoliday, purgeDemoAction, toggleUser } from "@/server/controllers/settings";
 import { positionLabel } from "@/components/app/labels";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -56,11 +56,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
 async function Accounts(selfId: string, dg: boolean) {
   const t = await getTranslations();
-  const [users, emps] = await Promise.all([
+  const [users, emps, people] = await Promise.all([
     listUsers(),
     db.select({ id: schema.employees.id, name: sql<string>`${schema.employees.lastName} || ' ' || ${schema.employees.firstName} || ' · ' || ${schema.employees.matricule}` })
       .from(schema.employees).leftJoin(schema.users, sql`${schema.users.employeeId} = ${schema.employees.id}`)
       .where(and(ne(schema.employees.status, "LEFT"), isNull(schema.users.id))).orderBy(asc(schema.employees.lastName)),
+    accessCandidates(),
   ]);
   const now = new Date();
   return (
@@ -68,7 +69,9 @@ async function Accounts(selfId: string, dg: boolean) {
       <div className="flex flex-wrap justify-end gap-2 border-b border-border p-4">
         <PendingAccessDialog count={users.filter((u) => u.hasTemp && u.mustChangePassword && u.isActive && u.id !== selfId && (dg || u.role === "CHEF_EQUIPE" || u.role === "EMPLOYE")).length} />
         <BulkAccessDialog missing={emps.length} />
-        <NewUserDialog employees={emps} dg={dg} />
+        {/* Compte sans fiche employé (direction, prestataire) : réservé au directeur général. */}
+        {dg && <NewUserDialog employees={[]} dg={dg} variant="secondary" label={t("settings.accountWithoutRecord")} />}
+        <AccessDialog people={people} dg={dg} />
       </div>
       <Table>
         <thead><tr><Th>{t("common.user")}</Th><Th>{t("common.role")}</Th><Th>{t("common.team")}</Th><Th>{t("settings.lastLogin")}</Th><Th>{t("common.status")}</Th><Th /></tr></thead>
