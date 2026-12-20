@@ -17,7 +17,6 @@ import { countRequestDays, diffDays, regularizationAllowed, todayNdjamena, type 
 export type NewRequest = {
   employeeId: string; type: AbsenceType; startDate: ISODate; endDate: ISODate; halfDay: boolean; reason: string; file: FormDataEntryValue | null;
 };
-const NEEDS_PROOF: AbsenceType[] = ["FAMILY_EVENT", "SICKNESS"];
 
 async function nextNumber(tx: Tx, year: number) {
   const [row] = await tx.insert(schema.requestSequences).values({ year, last: 1 })
@@ -60,8 +59,8 @@ export async function createRequest(user: CurrentUser, input: NewRequest) {
   if (isRegularization && !admin && !regularizationAllowed(input.startDate, Date.now(), settings.regularizationHours)) {
     throw new AppError("errors.regularizationLate");
   }
-  const hasFile = input.file && typeof input.file !== "string" && input.file.size > 0;
-  if (NEEDS_PROOF.includes(input.type) && !hasFile) throw new AppError("errors.proofRequired");
+  // Justificatif facultatif pour tous les types (retour client, décembre 2026) : il peut être joint plus tard
+  // ou remis en main propre ; celui qui décide voit s'il est présent.
 
   return db.transaction(async (tx) => {
     await lockEmployee(tx, input.employeeId);

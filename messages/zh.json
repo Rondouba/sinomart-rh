@@ -392,7 +392,8 @@
     "regularizationHint": "缺勤已开始：须在第一天后 {h} 小时内提交申请。",
     "regularizationAdmin": "缺勤已开始：将作为补办记录。",
     "familyHint": "每年上限 {cap} 天，不扣年假（劳动法第 216 条）。",
-    "send": "提交申请"
+    "send": "提交申请",
+    "proofSuggested": "因病或家庭事务请假时建议附上，但非必需。"
   },
   "approvals": {
     "subtitle": "{n, plural, =0 {没有待审批的申请} other {# 个待审批的申请}}",

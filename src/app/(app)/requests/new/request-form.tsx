@@ -19,7 +19,8 @@ export function RequestForm({ employees, defaultEmployee, today, regularizationH
   const [start, setStart] = useState(() => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); });
   const [end, setEnd] = useState("");
   const [half, setHalf] = useState(false);
-  const proofRequired = type === "FAMILY_EVENT" || type === "SICKNESS";
+  // Justificatif toujours facultatif ; il reste conseillé pour une maladie ou un événement familial.
+  const proofSuggested = type === "FAMILY_EVENT" || type === "SICKNESS";
   const isRegularization = start !== "" && start <= today;
   return (
     <ActionForm action={newRequest} className="grid gap-5 sm:grid-cols-2">
@@ -49,8 +50,8 @@ export function RequestForm({ employees, defaultEmployee, today, regularizationH
       <FormField name="reason" label={t("common.reason")} required className="sm:col-span-2">
         <Textarea id="reason" name="reason" maxLength={500} required placeholder={t("requests.reasonPlaceholder")} />
       </FormField>
-      <FormField name="file" label={proofRequired ? t("requests.proofRequired") : t("requests.proofOptional")} hint={t("discipline.fileHint")} required={proofRequired} className="sm:col-span-2">
-        <Input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" capture="environment" required={proofRequired} className="py-1.5" />
+      <FormField name="file" label={t("requests.proofOptional")} hint={proofSuggested ? `${t("requests.proofSuggested")} ${t("discipline.fileHint")}` : t("discipline.fileHint")} className="sm:col-span-2">
+        <Input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" capture="environment" className="py-1.5" />
       </FormField>
       {isRegularization && <div className="sm:col-span-2"><Alert tone="warning" title={t("requests.regularization")}>{admin ? t("requests.regularizationAdmin") : t("requests.regularizationHint", { h: regularizationHours })}</Alert></div>}
       {type === "FAMILY_EVENT" && <div className="sm:col-span-2"><Alert tone="info">{t("requests.familyHint", { cap: familyCap })}</Alert></div>}

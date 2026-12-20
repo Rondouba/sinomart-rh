@@ -392,7 +392,8 @@
     "regularizationHint": "Absence already started: the request must be filed within {h} hours of the first day.",
     "regularizationAdmin": "Absence already started: it will be recorded as a regularisation.",
     "familyHint": "Limit of {cap} days per year, not deducted from annual leave (Labour Code, art. 216).",
-    "send": "Send request"
+    "send": "Send request",
+    "proofSuggested": "Recommended for sickness or a family event, but not required."
   },
   "approvals": {
     "subtitle": "{n, plural, =0 {No pending requests} one {# pending request} other {# pending requests}}",

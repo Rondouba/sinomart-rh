@@ -392,7 +392,8 @@
     "regularizationHint": "Ausencia ya iniciada: la solicitud debe presentarse en las {h} horas siguientes al primer día.",
     "regularizationAdmin": "Ausencia ya iniciada: se registrará como regularización.",
     "familyHint": "Límite de {cap} días al año, no descontados de las vacaciones (Código del Trabajo, art. 216).",
-    "send": "Enviar la solicitud"
+    "send": "Enviar la solicitud",
+    "proofSuggested": "Recomendado para una enfermedad o un acontecimiento familiar, sin ser obligatorio."
   },
   "approvals": {
     "subtitle": "{n, plural, =0 {Ninguna solicitud pendiente} one {# solicitud pendiente} other {# solicitudes pendientes}}",

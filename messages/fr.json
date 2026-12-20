@@ -392,7 +392,8 @@
     "regularizationHint": "Absence déjà commencée : la demande doit être déposée dans les {h} heures suivant le premier jour.",
     "regularizationAdmin": "Absence déjà commencée : elle sera enregistrée comme régularisation.",
     "familyHint": "Plafond de {cap} jours par an, non déduits du congé annuel (Code du travail, art. 216).",
-    "send": "Envoyer la demande"
+    "send": "Envoyer la demande",
+    "proofSuggested": "Conseillé pour une maladie ou un événement familial, sans être obligatoire."
   },
   "approvals": {
     "subtitle": "{n, plural, =0 {Aucune demande en attente} one {# demande en attente} other {# demandes en attente}}",
